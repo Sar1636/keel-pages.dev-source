@@ -18,9 +18,11 @@ export default {
     const url = new URL(request.url);
     if (DENY.some((r) => r.test(url.pathname))) return new Response("Not found", { status: 404 });
     const backendReady = Boolean(env.KEEL_API_ORIGIN && env.KEEL_EDGE_SECRET);
-    // Dashboard links: the signed-in app once the back end is connected, the one-file demo until then.
+    // One page for the site: the dashboard is the home page. Old links lead there; once the back end is
+    // connected, /dashboard opens the signed-in app instead.
+    if (["/demo", "/demo/", "/index.html"].includes(url.pathname)) return Response.redirect(new URL("/" + url.search, url), 301);
     if (["/dashboard", "/dashboard.html"].includes(url.pathname) || (!backendReady && url.pathname === "/app/dashboard")) {
-      return Response.redirect(new URL(backendReady ? "/app/dashboard" : "/demo/", url), 302);
+      return Response.redirect(new URL(backendReady ? "/app/dashboard" : "/", url), 302);
     }
     if (!PROXIED.some((r) => r.test(url.pathname))) return env.ASSETS.fetch(request);
     if (!env.KEEL_API_ORIGIN || !env.KEEL_EDGE_SECRET) {
