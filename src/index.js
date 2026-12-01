@@ -17,8 +17,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (DENY.some((r) => r.test(url.pathname))) return new Response("Not found", { status: 404 });
-    // the dashboard is for signed-in users: old /dashboard links go to the app, which asks for sign-in
-    if (url.pathname === "/dashboard" || url.pathname === "/dashboard.html") return Response.redirect(new URL("/app/dashboard", url), 302);
+    const backendReady = Boolean(env.KEEL_API_ORIGIN && env.KEEL_EDGE_SECRET);
+    // Dashboard links: the signed-in app once the back end is connected, the one-file demo until then.
+    if (["/dashboard", "/dashboard.html"].includes(url.pathname) || (!backendReady && url.pathname === "/app/dashboard")) {
+      return Response.redirect(new URL(backendReady ? "/app/dashboard" : "/demo/", url), 302);
+    }
     if (!PROXIED.some((r) => r.test(url.pathname))) return env.ASSETS.fetch(request);
     if (!env.KEEL_API_ORIGIN || !env.KEEL_EDGE_SECRET) {
       return new Response("Keel edge is not configured yet", { status: 503 });
