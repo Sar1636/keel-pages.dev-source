@@ -1,0 +1,47 @@
+// Keel edge (Cloudflare Workers, free plan).
+// Static pages come from ./public. Only public Keel API routes are proxied to Azure (Sydney);
+// admin routes and API docs are never exposed here. Nothing is cached or stored at the edge.
+const PROXIED = [/^\/v1\//, /^\/consent\//, /^\/health$/, /^\/app(\/|$)/, /^\/auth\//];
+// The signed-in web app (/app, /auth) needs its session cookie; the machine API never gets cookies.
+const NEEDS_COOKIE = [/^\/app(\/|$)/, /^\/auth\//];
+const DENY = [/^\/v1\/admin(\/|$)/i, /^\/docs/i, /^\/redoc/i, /^\/openapi\.json/i];
+const SECURITY_HEADERS = {
+  "Cache-Control": "no-store",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "same-origin",
+};
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (DENY.some((r) => r.test(url.pathname))) return new Response("Not found", { status: 404 });
+    // the dashboard is for signed-in users: old /dashboard links go to the app, which asks for sign-in
+    if (url.pathname === "/dashboard" || url.pathname === "/dashboard.html") return Response.redirect(new URL("/app/dashboard", url), 302);
+    if (!PROXIED.some((r) => r.test(url.pathname))) return env.ASSETS.fetch(request);
+    if (!env.KEEL_API_ORIGIN || !env.KEEL_EDGE_SECRET) {
+      return new Response("Keel edge is not configured yet", { status: 503 });
+    }
+    const target = new URL(url.pathname + url.search, env.KEEL_API_ORIGIN);
+    const headers = new Headers(request.headers);
+    if (!NEEDS_COOKIE.some((r) => r.test(url.pathname))) headers.delete("cookie");
+    headers.delete("host");
+    headers.set("X-Keel-Edge", env.KEEL_EDGE_SECRET);
+    headers.set("X-Forwarded-Host", url.host);
+    const hasBody = !["GET", "HEAD"].includes(request.method);
+    const upstream = await fetch(target, {
+      method: request.method,
+      headers,
+      body: hasBody ? request.body : undefined,
+      redirect: "manual",
+    });
+    const out = new Response(upstream.body, upstream); // streams, including Server-Sent Events
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+    out.headers.delete("server");
+    // keep redirects (login -> /app) on the edge address rather than the origin
+    const loc = out.headers.get("location");
+    if (loc && loc.startsWith(env.KEEL_API_ORIGIN)) out.headers.set("location", loc.slice(env.KEEL_API_ORIGIN.length) || "/");
+    return out;
+  },
+};

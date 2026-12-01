@@ -1,0 +1,18 @@
+// Keel edge on Cloudflare Workers (free plan): static assets + proxy to the Keel API in Azure Australia East.
+// Deployed by Workers Builds on every push (root directory "/", deploy command "npx wrangler deploy").
+{
+  "name": "keel-pages-dev",
+  "account_id": "53a0c3b084b18b4df0da1d215107ee8f",
+  "main": "src/index.js",
+  "compatibility_date": "2025-06-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/dashboard", "/dashboard.html", "/v1/*", "/consent/*", "/health", "/app", "/app/*", "/auth/*", "/docs*", "/openapi.json", "/redoc*"]
+  },
+  // No request logging: report and consent traffic should not be retained at the edge.
+  "observability": { "enabled": false }
+  // Secrets (set by CI from Azure Key Vault): KEEL_API_ORIGIN, KEEL_EDGE_SECRET
+}
