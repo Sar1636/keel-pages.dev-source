@@ -10,6 +10,7 @@ are kept in a separate private repository and are not published here.
 browser ──HTTPS──▶ keel-pages-dev.t-shele.workers.dev (Cloudflare edge, free plan)
                     ├─ /                                   the one page: dashboard, Public/Member switch (public/index.html)
                     ├─ /dashboard, /demo/                  redirect to / (to /app/dashboard once the back end is connected)
+                    ├─ /model                              how the model learns and what Keel saves (public/model.html)
                     ├─ /app/*, /auth/*, /v1/*, /consent/*  forwarded to the Keel back end in Australia
                     └─ /v1/admin/*, /docs, /openapi.json   blocked at the edge (404)
 ```

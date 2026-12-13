@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="How Keel's models learn from data, how honest their confidence is, and what Keel saves compared with the alternatives. Measured on held-out synthetic businesses.">
+<title>Keel Learning and Savings</title>
+<style>
+/* Standards this page is built to:
+   WCAG 2.2 AA (contrast >= 4.5:1 for text, visible focus, 44px targets, keyboard operable, text alternatives
+   for the chart, live region for updates, reduced motion), ISO 8601 dates, ISO 4217 currency (AUD, en-AU),
+   ISO/IEC 25012 data-quality characteristics, and data provenance shown on the page. */
+:root{color-scheme:light dark;
+ --bg:#f7f6f2;--card:#ffffff;--ink:#16202a;--muted:#545d69;--line:#dcd9cf;--soft:#eeece5;
+ --acc:#0e6b73;--accink:#ffffff;--warn:#c98a12;--warnText:#7a5200;--bad:#b0372a;--ok:#2a7444;--band:rgba(14,107,115,.10);--focus:#c98a12}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+ --bg:#11161b;--card:#192028;--ink:#e7ebee;--muted:#a3adb8;--line:#2f3943;--soft:#222b34;
+ --acc:#5cc3cb;--accink:#0b1a1c;--warn:#e6b04a;--warnText:#f0c36d;--bad:#f08573;--ok:#73c992;--band:rgba(92,195,203,.14);--focus:#f0c36d}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#11161b;--card:#192028;--ink:#e7ebee;--muted:#a3adb8;--line:#2f3943;--soft:#222b34;
+ --acc:#5cc3cb;--accink:#0b1a1c;--warn:#e6b04a;--warnText:#f0c36d;--bad:#f08573;--ok:#73c992;--band:rgba(92,195,203,.14);--focus:#f0c36d}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.skip{position:absolute;left:-999px;top:8px;background:var(--acc);color:var(--accink);padding:10px 14px;border-radius:8px;z-index:100}
+.skip:focus{left:8px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+h1{font-size:clamp(24px,3.2vw,38px);line-height:1.15;margin:6px 0 8px;text-wrap:balance}
+h2{font-size:21px;margin:0 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.muted{color:var(--muted)}.small{font-size:14px}
+a{color:var(--acc)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.sim{display:inline-block;background:var(--warn);color:#1f1400;font-weight:700;font-size:13px;padding:2px 9px;border-radius:6px}
+.kbar{position:sticky;top:0;z-index:40;background:var(--card);border-bottom:1px solid var(--line)}
+.demobar{background:var(--ink);color:var(--bg);font-size:14px}
+.demobar .in{max-width:1240px;margin:auto;padding:6px max(4vw,16px);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.demobar .seg2{display:inline-flex;border:1px solid color-mix(in srgb,var(--bg) 40%,transparent);border-radius:10px;overflow:hidden}
+.demobar .seg2 button{font:inherit;color:inherit;background:none;border:0;padding:0 14px;min-height:40px;cursor:pointer}
+.demobar .seg2 button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:700}
+.demobar .note{opacity:.85}
+.kbar .in{max-width:1240px;margin:auto;padding:8px max(4vw,16px);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brandbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--acc);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.ctx{font-size:14px;color:var(--muted)}
+@media(max-width:520px){.ctx{display:none}}
+/* main menu: WAI-ARIA disclosure navigation */
+.menu{position:relative}.menu>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;
+ font-weight:600;border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:44px;background:var(--card)}
+.menu>summary::-webkit-details-marker{display:none}.menu>summary .ic{font-size:18px;line-height:1}
+.menu[open]>summary{border-color:var(--acc);background:var(--soft)}
+.menu .panel{position:absolute;right:0;top:calc(100% + 8px);z-index:50;width:min(92vw,400px);max-height:calc(100vh - 90px);overflow:auto;
+ overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 16px 48px rgba(0,0,0,.28)}
+@media(max-width:600px){.menu .panel{position:fixed;left:8px;right:8px;top:64px;width:auto}}
+.menu .grp{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:12px 10px 4px;font-weight:600}
+.menu a.item,.menu button.item{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:none;border:0;
+ border-radius:10px;padding:9px 10px;min-height:44px;text-decoration:none;cursor:pointer}
+.menu a.item:hover,.menu button.item:hover,.menu a.item:focus-visible,.menu button.item:focus-visible{background:var(--soft)}
+.menu .item[aria-current]{background:var(--soft);box-shadow:inset 3px 0 0 var(--acc)}
+.menu .item b{display:block;font-weight:600}.menu .item span{display:block;font-size:13px;color:var(--muted)}
+.menu ul.pages{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.menu ul.pages .item{display:flex;align-items:center;font-size:15px}.menu ul.pages .item b{font-weight:400}
+.menu form{margin:0}.menu hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.menu .who{font-size:13px;color:var(--muted);padding:8px 10px 2px;overflow-wrap:anywhere}
+.menu .hint{font-size:13px;color:var(--muted);margin:8px 10px 4px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:10px;
+ min-height:44px;padding:0 14px;cursor:pointer;font-weight:600;font-size:15px;text-decoration:none;color:var(--ink)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+/* controls */
+.controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px 20px;align-items:end;margin:16px 0}
+@media(max-width:860px){.controls{grid-template-columns:minmax(0,1fr)}}
+.field label,.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;font-size:15px;padding:0 12px;min-height:44px;cursor:pointer;position:relative;flex:1 0 auto}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.seg button .dot{position:absolute;top:6px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--bad)}
+.week{display:flex;align-items:center;gap:8px}
+.week input[type=range]{flex:1;accent-color:var(--acc);min-height:44px}
+.iconbtn{border:1px solid var(--line);background:var(--card);border-radius:10px;min-width:44px;min-height:44px;font-size:17px;cursor:pointer}
+.wklabel{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+select,input[type=search]{font-size:15px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;max-width:100%}
+input[type=search]{width:min(100%,280px)}
+/* layout */
+section{padding:22px 0;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:8px 0 6px}
+.kpi{border-top:2px solid var(--ink);padding-top:6px}
+.kpi .v{display:block;font-size:clamp(19px,2.3vw,24px);font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.delta{font-size:13px;font-weight:600}.delta.up{color:var(--bad)}.delta.down{color:var(--ok)}.delta.flat{color:var(--muted)}
+.kpi svg{display:block;width:100%;height:28px;margin-top:4px}
+.alert{border-left:4px solid var(--bad);padding:10px 14px;background:var(--card);border-radius:0 10px 10px 0;margin:10px 0}
+.callout{border-left:4px solid var(--acc);padding:10px 14px;background:var(--card);border-radius:0 10px 10px 0}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end;margin-bottom:10px}
+.toolbar .grow{flex:1 1 auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+caption{text-align:left;font-size:13px;color:var(--muted);padding-bottom:6px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+th button.sort{all:unset;cursor:pointer;display:inline-flex;gap:4px;align-items:center;min-height:32px}
+th button.sort:focus-visible{outline:3px solid var(--focus)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.new>td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+tr.detail>td{background:var(--soft)}
+.tag{display:inline-block;font-size:12px;padding:0 7px;border-radius:5px;border:1px solid var(--line);color:var(--muted);margin:2px 4px 0 0;white-space:nowrap}
+.tag.bas{border-color:var(--warn);color:var(--warnText)}.tag.rev{border-color:var(--acc);color:var(--acc)}.tag.model{border-color:var(--acc);color:var(--acc)}
+.expand{border:1px solid var(--line);background:var(--card);border-radius:8px;min-width:36px;min-height:36px;cursor:pointer}
+.scroll{overflow-x:auto}
+.fig{position:relative;height:270px}.fig svg{width:100%;height:100%;display:block}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-120%)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:6px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.bar{height:10px;background:var(--soft);border-radius:6px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--acc)}
+.uc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.uc:last-child{border-bottom:0}.st{font-size:13px;font-weight:700}.st.ready{color:var(--ok)}.st.blocked{color:var(--bad)}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--bad);font-weight:700}
+ol.plan{padding-left:22px;margin:0}ol.plan li{margin:7px 0}
+dl.gloss{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:6px 16px;margin:0}
+@media(max-width:640px){dl.gloss{grid-template-columns:minmax(0,1fr)}}
+dl.gloss dt{font-weight:700}dl.gloss dd{margin:0 0 6px}
+details summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(92vw,520px);padding:20px}
+dialog::backdrop{background:rgba(10,16,22,.5)}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;font-size:13px;background:var(--soft)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+footer{padding:20px 0 40px;font-size:14px;color:var(--muted)}
+/* header actions, auth, palette, tour, lock, workflow */
+.intro{margin:16px 0 4px}.intro .lead{margin:0 0 8px;max-width:80ch}
+.chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
+.chips li{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;font-size:14px}
+.lockline{margin:8px 0 0;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;font-size:15px}
+.hdr{display:flex;align-items:center;gap:8px;margin-left:auto}
+.hdr,.hdr .btn,.menu{flex:none}.hdr .btn{white-space:nowrap}
+.themebtn{gap:6px;font-weight:500}.themebtn .ti{font-size:17px;line-height:1;width:1.1em;text-align:center}
+@media(max-width:640px){.themebtn .lbltxt{display:none}.themebtn{padding:0 12px}}
+@media(max-width:430px){.hdr .btn,.menu>summary{padding:0 10px;font-size:14px}.sim{font-size:11px}}
+th{vertical-align:bottom}
+@media(max-width:560px){.week{flex-wrap:wrap}.week input[type=range]{order:-1;flex:1 1 100%}.kbar .in{gap:8px}.brandbox{gap:6px}}
+.hdr .btn{min-height:44px}
+.searchbtn{color:var(--muted);font-weight:500;gap:10px}
+.searchbtn kbd{font-size:12px}
+@media(max-width:640px){.searchbtn .lbltxt,.searchbtn kbd{display:none}.hdr .btn.hide-sm{display:none}}
+.who-chip{font-size:13px;color:var(--muted);max-width:18ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:900px){.who-chip{display:none}}
+.lock{border-style:dashed;text-align:left}
+.lock .lockt{margin:0 0 4px;font-size:17px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:12px 0 14px}
+.tabs [role=tab]{border:0;background:none;font:inherit;font-weight:600;color:var(--muted);padding:0 14px;min-height:44px;cursor:pointer;border-bottom:3px solid transparent}
+.tabs [role=tab][aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.form label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+.form input[type=text],.form input[type=email],.form input[type=password],.form textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);
+ border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 10px}
+.pw{display:flex;gap:6px}.pw input{flex:1}
+.checks{list-style:none;padding:0;margin:6px 0 0;font-size:13px;color:var(--muted)}.checks li.ok{color:var(--ok)}
+dialog.cmdk{width:min(94vw,640px);padding:0;top:10vh;margin-top:0}
+.cmdk input{width:100%;font:inherit;font-size:17px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:16px 18px;min-height:56px}
+.cmdk input:focus-visible{outline:none;box-shadow:inset 0 -3px 0 var(--focus)}
+.cmdk ul{list-style:none;margin:0;padding:6px;max-height:min(60vh,440px);overflow:auto}
+.cmdk li{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;cursor:pointer;min-height:44px;align-items:center}
+.cmdk li[aria-selected=true]{background:var(--soft);box-shadow:inset 3px 0 0 var(--acc)}
+.cmdk li .h{font-size:13px;color:var(--muted);white-space:nowrap}
+.cmdk .foot{margin:0;padding:8px 18px 12px;border-top:1px solid var(--line)}
+#tour{position:absolute;z-index:60;width:min(92vw,340px);background:var(--card);color:var(--ink);border:2px solid var(--acc);border-radius:14px;
+ padding:14px 16px;box-shadow:0 16px 48px rgba(0,0,0,.3)}
+#tour h2{font-size:17px;margin:0 0 6px}
+.tour-target{outline:3px solid var(--focus)!important;outline-offset:4px;border-radius:10px}
+.info{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:50%;width:24px;height:24px;font-size:13px;font-weight:700;
+ cursor:pointer;margin-left:6px;vertical-align:1px;position:relative}
+.info::after{content:"";position:absolute;inset:-10px}
+.kdef{font-size:13px;background:var(--soft);border-radius:8px;padding:8px 10px;margin:6px 0 0}
+.stsel{min-height:36px;font-size:14px;padding:0 6px}
+tr.done>td{opacity:.62}
+.changes{margin:10px 0 0;font-size:15px}
+.viewrow{display:flex;gap:4px;align-items:stretch}.viewrow .item:first-child{flex:1}
+.menu button.item.del{width:auto;min-width:44px;text-align:center;color:var(--muted)}
+.saved{font-size:13px;color:var(--ok)}
+@media print{
+ .kbar,.menu,.controls,.toolbar,.expand,.skip,dialog,#tour,.info,.stsel,.lock .row{display:none!important}
+ body{background:#fff;color:#000}.card{border-color:#999;break-inside:avoid}section{break-inside:avoid-page}
+ details:not(.menu){display:block}details:not(.menu)>*{display:block!important}a{color:#000}
+}
+
+
+/* learning and savings: chart series use the validated categorical pair (blue = Keel / held-out, orange = comparison) */
+:root{--s1:#257de0;--s2:#f47230}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--s1:#338ced;--s2:#e76624}}
+:root[data-theme=dark]{--s1:#338ced;--s2:#e76624}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:12px 0 4px}
+.stat{border-top:2px solid var(--ink);padding-top:6px}
+.stat .v{display:block;font-size:clamp(20px,2.4vw,26px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat .ci{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat .tg{font-size:13px;font-weight:600}
+.reading{margin:8px 0 0;font-size:15px}
+.fig2{position:relative;height:250px}.fig2 svg{width:100%;height:100%;display:block;overflow:visible}
+.ctip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 8px;border-radius:6px;
+ white-space:nowrap;transform:translate(-50%,-115%);z-index:5;line-height:1.45}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;justify-content:space-between;margin-bottom:6px}
+.chips2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.chips2 .k{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.chips2 .k.sq{height:10px;width:10px;border-radius:2px}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:var(--soft);border-radius:10px;
+ padding:12px 14px;overflow-x:auto;line-height:1.7}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px 16px}
+.calc label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.calc input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px}
+.calc .src{font-size:12px;color:var(--muted);margin-top:3px}
+ol.steps{padding-left:22px;margin:0}ol.steps li{margin:8px 0}
+.sources{font-size:14px;padding-left:20px;margin:0}.sources li{margin:4px 0}
+.callout.warn{border-left-color:var(--warn)}
+
+.pagehead{padding:18px 0 4px}.pagehead h1{margin:6px 0 8px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="kbar"><div class="in">
+ <div class="brandbox"><a class="brand" href="./">KEEL</a><span class="ctx">Learning and savings</span><span class="sim" id="simtag">SIMULATED DATA</span></div>
+ <div class="hdr"><button class="btn themebtn" type="button" id="themebtn"><span class="ti" aria-hidden="true">◐</span><span class="lbltxt">System</span></button>
+  <a class="btn" href="./">← Dashboard</a></div>
+</div></header>
+<main id="main" class="wrap" tabindex="-1">
+ <div class="pagehead">
+  <h1>How Keel learns, and what it saves</h1>
+  <p class="muted" style="margin:0;max-width:85ch">Evidence that Keel's predictions can be trusted, and what they are worth: measured on businesses the models never saw, with uncertainty shown and every assumption sourced and editable.</p>
+  <nav class="toc" aria-label="On this page"><a class="btn" href="#learning">How the model learns</a><a class="btn" href="#savings">What Keel saves</a></nav>
+ </div>
+
+ <section id="learning" aria-labelledby="h-learning">
+  <h2 id="h-learning">How the model learns</h2>
+  <p class="muted" style="margin:0;max-width:85ch">Every number here is measured on <span id="ln-test"></span>, synthetic businesses the models never saw while training.
+   The ranges in brackets are 95% confidence intervals from a cluster bootstrap: whole businesses are resampled, because findings inside one business are not independent.</p>
+  <div class="stats" id="ln-stats"></div>
+
+  <div class="grid2" style="margin-top:16px">
+   <div class="card"><div class="ctl"><h3 style="margin:0">1. More data: learning curve</h3>
+     <div><label class="lbl" for="lc-m">Measure</label><select id="lc-m">
+      <option value="brier">Brier score (lower is better)</option><option value="f1">F1 score</option>
+      <option value="ece">Calibration error (ECE)</option><option value="review_rate">Share sent for review</option></select></div></div>
+    <div class="chips2" id="lc-leg"></div>
+    <div class="fig2" id="lc" role="img"></div>
+    <p class="reading" id="lc-read"></p>
+    <details><summary>View as a table</summary><div class="scroll"><table id="lc-tab"></table></div></details>
+   </div>
+   <div class="card"><div class="ctl"><h3 style="margin:0">2. Checked labels: what honest confidence needs</h3>
+     <div><label class="lbl" for="cc-m">Measure</label><select id="cc-m">
+      <option value="ece">Calibration error (ECE)</option><option value="coverage">Conformal coverage</option>
+      <option value="review_rate">Share sent for review</option><option value="f1">F1 score</option></select></div></div>
+    <div class="chips2" id="cc-leg"></div>
+    <div class="fig2" id="cc" role="img"></div>
+    <p class="reading" id="cc-read"></p>
+    <details><summary>View as a table</summary><div class="scroll"><table id="cc-tab"></table></div></details>
+   </div>
+   <div class="card"><h3 style="margin-top:0">3. Wrong labels: robustness to label noise</h3>
+    <div class="chips2" id="nz-leg"></div>
+    <div class="fig2" id="nz" role="img"></div>
+    <p class="reading" id="nz-read"></p>
+    <details><summary>View as a table</summary><div class="scroll"><table id="nz-tab"></table></div></details>
+   </div>
+   <div class="card"><h3 style="margin-top:0">4. Is the confidence honest? Reliability diagram</h3>
+    <div class="chips2"><span><span class="k sq" style="background:var(--s1)"></span>Held-out duplicate pairs, grouped by stated confidence</span>
+     <span><span class="k" style="background:var(--muted)"></span>Perfect calibration</span></div>
+    <div class="fig2" id="rel" role="img"></div>
+    <p class="reading" id="rel-read"></p>
+    <details><summary>View as a table</summary><div class="scroll"><table id="rel-tab"></table></div></details>
+   </div>
+  </div>
+
+  <div class="grid2" style="margin-top:20px">
+   <div class="card"><h3 style="margin-top:0">5. What the model learned</h3>
+    <p class="small muted" style="margin-top:0">Evidence each field adds that two contacts are the same person, in bits (log<sub>2</sub> of how much more often the pattern appears in true duplicates than in different people). Learned without any labels (Fellegi–Sunter, EM). A matching surname adds little because Keel only compares contacts that already share a phone, email, ABN, address or name prefix, so most pairs it looks at share a surname anyway.</p>
+    <div class="chips2"><span><span class="k sq" style="background:var(--s1)"></span>Points towards "same person"</span><span><span class="k sq" style="background:var(--s2)"></span>Points away</span></div>
+    <div id="wts"></div>
+   </div>
+   <div class="card small"><h3 style="margin-top:0">Model card</h3><dl class="gloss" id="mcard"></dl></div>
+  </div>
+  <div class="callout warn small" style="margin-top:20px" id="ln-limits"></div>
+ </section>
+
+ <section id="savings" aria-labelledby="h-savings">
+  <h2 id="h-savings">What Keel saves</h2>
+  <p class="muted" style="margin:0;max-width:85ch">One check, measured end to end: shifts that were delivered but never invoiced. From 1&nbsp;December&nbsp;2026 the NDIS does not pay claims lodged more than 90 days after a support was delivered, so an unbilled shift that is not caught in time is money lost.</p>
+  <div class="stats" id="sv-stats"></div>
+  <div class="grid2" style="margin-top:16px">
+   <div class="card"><h3 style="margin-top:0">Yearly cost per business, by method</h3>
+    <div class="chips2"><span><span class="k sq" style="background:var(--s1)"></span>Staff time checking shifts</span><span><span class="k sq" style="background:var(--s2)"></span>Unbilled shifts missed (revenue lost)</span></div>
+    <div class="fig2" id="cost" role="img" style="height:230px"></div>
+    <details><summary>View as a table</summary><div class="scroll"><table id="cost-tab"></table></div></details>
+   </div>
+   <div class="card"><h3 style="margin-top:0">Change the assumptions</h3>
+    <div class="calc" id="calc"></div>
+    <p class="row" style="margin:12px 0 0"><button class="btn" type="button" id="calc-reset">Reset to sourced values</button><span class="small muted" id="calc-note"></span></p>
+   </div>
+  </div>
+  <div class="grid2" style="margin-top:20px">
+   <div class="card"><h3 style="margin-top:0">How the saving is calculated</h3>
+    <div class="formula"><div>Cost(method) =</div><div style="padding-left:2ch">hours checking × hourly cost</div><div style="padding-left:2ch">+ value of unbilled shifts missed × share never recovered</div><div style="padding-left:2ch">+ Keel price (Keel only)</div><div style="margin-top:6px">Saving = Cost(alternative) − Cost(Keel)</div></div>
+    <ul class="small" style="padding-left:18px;margin:10px 0 0">
+     <li><b>Measured</b> (on held-out synthetic businesses with known answers): how many shifts each method flags, how many truly unbilled shifts it catches and misses, and their dollar value (hours × rate).</li>
+     <li><b>Assumed</b> (editable above, with sources): staff cost, minutes per check, the share never recovered, Keel's price.</li>
+     <li>Hours are scaled to a year from each business's data period. The 95% interval resamples businesses.</li>
+     <li>"Check every shift" is assumed to catch all unbilled shifts. That favours the alternative, so Keel's saving against it is conservative.</li></ul>
+   </div>
+   <div class="card"><h3 style="margin-top:0">Measuring it on your real data</h3>
+    <ol class="steps small">
+     <li><b>Answer key.</b> For a sample of shifts, mark which were really unbilled (<code>labels.csv</code>). Keel scores itself on your data: precision, recall and whether its confidence is honest. Put those rates into the formula.</li>
+     <li><b>Hold-out weeks.</b> For a trial period, randomly hold back Keel's alerts in about 1 week in 5. Compare the value of shifts still unbilled after 90 days in weeks with and without Keel. Randomising is what makes the difference Keel's effect and not a busy month.</li>
+     <li><b>If a hold-out is not possible,</b> compare before and after with a business that is not using Keel yet (difference-in-differences), and say so in the report.</li>
+     <li><b>Count only what Keel caused:</b> invoices raised from Keel's flagged shifts, the time logged checking them, and the alerts that turned out wrong.</li>
+     <li><b>Repeat monthly.</b> Report the saving with its interval, next to the model's accuracy on your answer key.</li></ol>
+   </div>
+  </div>
+  <div class="card small" style="margin-top:20px"><h3 style="margin-top:0">Sources</h3><ol class="sources">
+   <li>NDIA, <a href="https://www.ndis.gov.au/news/11764-new-90-day-claiming-timeframe-starts-1-december-2026" rel="noopener">New 90-day claiming timeframe starts 1 December 2026</a>.</li>
+   <li>Social, Community, Home Care and Disability Services (SCHADS) Award, Level 2 base rate $36.22 an hour from July 2025, as listed by <a href="https://fairworkmate.com.au/tools/award-calculator/schads" rel="noopener">FairWorkMate</a>. Check your own rate against the <a href="https://calculate.fairwork.gov.au/" rel="noopener">Fair Work pay guide</a>; on-costs (super, leave) are not included.</li>
+   <li>NIST, <a href="https://airc.nist.gov/airmf-resources/playbook/measure/" rel="noopener">AI RMF Playbook: Measure</a> (report validity and reliability, compare pre- and post-deployment, document what is not measured).</li>
+   <li>Guo et al., <a href="https://proceedings.mlr.press/v70/guo17a.html" rel="noopener">On Calibration of Modern Neural Networks</a>, ICML 2017 (reliability diagrams, ECE).</li>
+   <li>scikit-learn, <a href="https://scikit-learn.org/stable/modules/learning_curve.html" rel="noopener">Validation and learning curves</a>.</li>
+   <li>Minutes per check (6 for a flagged shift, 2 per shift for a full manual pass) are Keel's planning estimates; time your own team and enter the result.</li></ol></div>
+ </section>
+
+</main>
+<footer class="wrap" style="padding:20px 0 40px;font-size:14px;color:var(--muted)">Keel gives no tax, BAS, legal or financial advice. All figures on this page come from synthetic data (Keel-Synth AU).</footer>
+<p class="sr" id="live" aria-live="polite"></p>
+<script id="data" type="application/json">{"learning":{"generated":"2026-12-13","data":"Keel-Synth AU (synthetic): 21 training, 4 validation, 5 held-out test businesses","splits":{"train":["B001","B002","B003","B004","B005","B006","B007","B008","B009","B010","B011","B012","B013","B014","B015","B016","B017","B018","B019","B020","B021"],"val":["B022","B023","B024","B025"],"test":["B026","B027","B028","B029","B030"]},"learning_curve":[{"businesses":1,"repeats":5,"train_pairs":327,"test_f1":0.9507,"test_f1_sd":0.0099,"test_precision":1.0,"test_precision_sd":0.0,"test_recall":0.9062,"test_recall_sd":0.0178,"test_brier":0.0011,"test_brier_sd":0.0008,"test_ece":0.0035,"test_ece_sd":0.0013,"test_auc":1.0,"test_auc_sd":0.0,"test_review_rate":0.017,"test_review_rate_sd":0.0032,"test_coverage":0.983,"test_coverage_sd":0.0032,"train_f1":0.9702,"train_brier":0.0002},{"businesses":2,"repeats":5,"train_pairs":460,"test_f1":0.9551,"test_f1_sd":0.0047,"test_precision":1.0,"test_precision_sd":0.0,"test_recall":0.9141,"test_recall_sd":0.0086,"test_brier":0.0013,"test_brier_sd":0.001,"test_ece":0.0036,"test_ece_sd":0.0015,"test_auc":1.0,"test_auc_sd":0.0,"test_review_rate":0.0156,"test_review_rate_sd":0.0016,"test_coverage":0.9844,"test_coverage_sd":0.0016,"train_f1":0.9689,"train_brier":0.002},{"businesses":4,"repeats":5,"train_pairs":830,"test_f1":0.9551,"test_f1_sd":0.0,"test_precision":1.0,"test_precision_sd":0.0,"test_recall":0.9141,"test_recall_sd":0.0,"test_brier":0.0005,"test_brier_sd":0.0002,"test_ece":0.0027,"test_ece_sd":0.0005,"test_auc":1.0,"test_auc_sd":0.0,"test_review_rate":0.0156,"test_review_rate_sd":0.0,"test_coverage":0.9844,"test_coverage_sd":0.0,"train_f1":0.9702,"train_brier":0.0004},{"businesses":8,"repeats":5,"train_pairs":1696,"test_f1":0.9551,"test_f1_sd":0.0,"test_precision":1.0,"test_precision_sd":0.0,"test_recall":0.9141,"test_recall_sd":0.0,"test_brier":0.0003,"test_brier_sd":0.0001,"test_ece":0.0022,"test_ece_sd":0.0003,"test_auc":1.0,"test_auc_sd":0.0,"test_review_rate":0.0156,"test_review_rate_sd":0.0,"test_coverage":0.9844,"test_coverage_sd":0.0,"train_f1":0.9604,"train_brier":0.0005},{"businesses":16,"repeats":5,"train_pairs":3111,"test_f1":0.9551,"test_f1_sd":0.0,"test_precision":1.0,"test_precision_sd":0.0,"test_recall":0.9141,"test_recall_sd":0.0,"test_brier":0.0004,"test_brier_sd":0.0001,"test_ece":0.0025,"test_ece_sd":0.0002,"test_auc":1.0,"test_auc_sd":0.0,"test_review_rate":0.0156,"test_review_rate_sd":0.0,"test_coverage":0.9844,"test_coverage_sd":0.0,"train_f1":0.966,"train_brier":0.0006},{"businesses":21,"repeats":1,"train_pairs":4338,"test_f1":0.9551,"test_f1_sd":0.0,"test_precision":1.0,"test_precision_sd":0.0,"test_recall":0.9141,"test_recall_sd":0.0,"test_brier":0.0004,"test_brier_sd":0.0,"test_ece":0.0024,"test_ece_sd":0.0,"test_auc":1.0,"test_auc_sd":0.0,"test_review_rate":0.0156,"test_review_rate_sd":0.0,"test_coverage":0.9844,"test_coverage_sd":0.0,"train_f1":0.9648,"train_brier":0.0006}],"pair_curve":[{"train_pairs":10,"repeats":5,"test_f1":0.9455,"test_f1_sd":0.0139,"test_recall":0.8969,"test_recall_sd":0.0249,"test_brier":0.0103,"test_brier_sd":0.0032,"test_ece":0.0096,"test_ece_sd":0.0021,"test_auc":0.9945,"test_auc_sd":0.0091,"test_review_rate":0.0295,"test_review_rate_sd":0.0146,"test_coverage":0.9688,"test_coverage_sd":0.0129,"train_f1":1.0,"train_brier":0.0},{"train_pairs":20,"repeats":5,"test_f1":0.9277,"test_f1_sd":0.0356,"test_recall":0.8672,"test_recall_sd":0.0601,"test_brier":0.0107,"test_brier_sd":0.0098,"test_ece":0.0069,"test_ece_sd":0.0047,"test_auc":0.9933,"test_auc_sd":0.0094,"test_review_rate":0.0473,"test_review_rate_sd":0.0407,"test_coverage":0.951,"test_coverage_sd":0.0404,"train_f1":0.9714,"train_brier":0.0095},{"train_pairs":40,"repeats":5,"test_f1":0.9517,"test_f1_sd":0.005,"test_recall":0.9078,"test_recall_sd":0.0091,"test_brier":0.0046,"test_brier_sd":0.0028,"test_ece":0.0058,"test_ece_sd":0.0028,"test_auc":0.9998,"test_auc_sd":0.0001,"test_review_rate":0.0207,"test_review_rate_sd":0.0044,"test_coverage":0.9793,"test_coverage_sd":0.0044,"train_f1":0.9645,"train_brier":0.0075},{"train_pairs":80,"repeats":5,"test_f1":0.9394,"test_f1_sd":0.0122,"test_recall":0.8859,"test_recall_sd":0.0219,"test_brier":0.0048,"test_brier_sd":0.0027,"test_ece":0.0067,"test_ece_sd":0.0028,"test_auc":0.9953,"test_auc_sd":0.0094,"test_review_rate":0.0193,"test_review_rate_sd":0.0036,"test_coverage":0.979,"test_coverage_sd":0.0041,"train_f1":0.9362,"train_brier":0.0027},{"train_pairs":160,"repeats":5,"test_f1":0.9568,"test_f1_sd":0.0021,"test_recall":0.9172,"test_recall_sd":0.0038,"test_brier":0.0013,"test_brier_sd":0.001,"test_ece":0.0039,"test_ece_sd":0.0012,"test_auc":1.0,"test_auc_sd":0.0,"test_review_rate":0.015,"test_review_rate_sd":0.0007,"test_coverage":0.985,"test_coverage_sd":0.0007,"train_f1":0.9696,"train_brier":0.0008},{"train_pairs":320,"repeats":5,"test_f1":0.9525,"test_f1_sd":0.0051,"test_recall":0.9094,"test_recall_sd":0.0094,"test_brier":0.001,"test_brier_sd":0.0004,"test_ece":0.0035,"test_ece_sd":0.0008,"test_auc":1.0,"test_auc_sd":0.0,"test_review_rate":0.0164,"test_review_rate_sd":0.0017,"test_coverage":0.9836,"test_coverage_sd":0.0017,"train_f1":0.9646,"train_brier":0.0019},{"train_pairs":640,"repeats":5,"test_f1":0.9551,"test_f1_sd":0.0,"test_recall":0.9141,"test_recall_sd":0.0,"test_brier":0.0006,"test_brier_sd":0.0003,"test_ece":0.0029,"test_ece_sd":0.0005,"test_auc":1.0,"test_auc_sd":0.0,"test_review_rate":0.0156,"test_review_rate_sd":0.0,"test_coverage":0.9844,"test_coverage_sd":0.0,"train_f1":0.9538,"train_brier":0.0009},{"train_pairs":4338,"repeats":1,"test_f1":0.9551,"test_f1_sd":0.0,"test_recall":0.9141,"test_recall_sd":0.0,"test_brier":0.0004,"test_brier_sd":0.0,"test_ece":0.0024,"test_ece_sd":0.0,"test_auc":1.0,"test_auc_sd":0.0,"test_review_rate":0.0156,"test_review_rate_sd":0.0,"test_coverage":0.9844,"test_coverage_sd":0.0,"train_f1":0.9648,"train_brier":0.0006}],"calibration_curve":[{"clean_labels":25,"repeats":10,"ece":0.013,"coverage":0.9323,"review_rate":0.0677,"f1":0.9017,"ece_sd":0.0049},{"clean_labels":50,"repeats":10,"ece":0.0083,"coverage":0.9575,"review_rate":0.0425,"f1":0.9287,"ece_sd":0.0055},{"clean_labels":100,"repeats":10,"ece":0.0038,"coverage":0.9823,"review_rate":0.0177,"f1":0.9587,"ece_sd":0.0046},{"clean_labels":200,"repeats":10,"ece":0.0043,"coverage":0.9839,"review_rate":0.0146,"f1":0.9629,"ece_sd":0.0048},{"clean_labels":400,"repeats":10,"ece":0.0046,"coverage":0.9839,"review_rate":0.0161,"f1":0.9563,"ece_sd":0.0025},{"clean_labels":802,"repeats":1,"ece":0.0024,"coverage":0.9844,"review_rate":0.0156,"f1":0.9551,"ece_sd":0.0}],"noise":[{"noise_rate":0.0,"corrected":{"ece_before_calibration":0.0035,"f1_before_calibration":1.0,"auc":1.0,"f1_after_calibration":0.9551},"naive":{"ece_before_calibration":0.0035,"f1_before_calibration":1.0,"auc":1.0,"f1_after_calibration":0.9551}},{"noise_rate":0.1,"corrected":{"ece_before_calibration":0.1024,"f1_before_calibration":1.0,"auc":1.0,"f1_after_calibration":0.9551},"naive":{"ece_before_calibration":0.1405,"f1_before_calibration":1.0,"auc":1.0,"f1_after_calibration":0.9551}},{"noise_rate":0.2,"corrected":{"ece_before_calibration":0.1404,"f1_before_calibration":0.9977,"auc":1.0,"f1_after_calibration":0.9551},"naive":{"ece_before_calibration":0.2343,"f1_before_calibration":1.0,"auc":1.0,"f1_after_calibration":0.9551}},{"noise_rate":0.3,"corrected":{"ece_before_calibration":0.1644,"f1_before_calibration":0.9771,"auc":1.0,"f1_after_calibration":0.9551},"naive":{"ece_before_calibration":0.3231,"f1_before_calibration":0.9944,"auc":1.0,"f1_after_calibration":0.9551}},{"noise_rate":0.4,"corrected":{"ece_before_calibration":0.1765,"f1_before_calibration":0.9771,"auc":1.0,"f1_after_calibration":0.9551},"naive":{"ece_before_calibration":0.4099,"f1_before_calibration":0.9845,"auc":1.0,"f1_after_calibration":0.9551}}],"reliability":{"bins":[{"lo":0.0,"hi":0.1,"n":578,"confidence":0.0,"observed":0.0},{"lo":0.7,"hi":0.8,"n":6,"confidence":0.7745,"observed":1.0},{"lo":0.8,"hi":0.9,"n":5,"confidence":0.875,"observed":1.0},{"lo":0.9,"hi":1.0,"n":117,"confidence":1.0,"observed":1.0}],"ece":0.0028,"brier":0.0005,"n":706,"positives":128},"learned":{"prior":0.1775,"fields":[{"field":"first","level":"same","m":0.8087,"u":0.078,"weight_bits":3.37},{"field":"first","level":"nickname or initial","m":0.1884,"u":0.0346,"weight_bits":2.44},{"field":"first","level":"close spelling","m":0.0006,"u":0.0041,"weight_bits":-2.65},{"field":"first","level":"different","m":0.0022,"u":0.8833,"weight_bits":-8.62},{"field":"last","level":"same","m":0.6497,"u":0.4225,"weight_bits":0.62},{"field":"last","level":"very close","m":0.3303,"u":0.1174,"weight_bits":1.49},{"field":"last","level":"close","m":0.0179,"u":0.0886,"weight_bits":-2.3},{"field":"last","level":"different","m":0.002,"u":0.3716,"weight_bits":-7.53},{"field":"phone","level":"same","m":0.9992,"u":0.0002,"weight_bits":12.14},{"field":"phone","level":"different","m":0.0008,"u":0.9998,"weight_bits":-10.25},{"field":"email","level":"same","m":0.9986,"u":0.0002,"weight_bits":12.09},{"field":"email","level":"different","m":0.0014,"u":0.9998,"weight_bits":-9.51},{"field":"address","level":"same","m":0.9983,"u":0.1288,"weight_bits":2.95},{"field":"address","level":"close","m":0.0008,"u":0.0345,"weight_bits":-5.37},{"field":"address","level":"different","m":0.0008,"u":0.8367,"weight_bits":-9.96},{"field":"locality","level":"same","m":0.9987,"u":0.8223,"weight_bits":0.28},{"field":"locality","level":"different","m":0.0013,"u":0.1777,"weight_bits":-7.13}]},"test":{"point":{"precision":1.0,"recall":0.9141,"f1":0.9551,"brier":0.0005,"ece":0.0028,"auc":1.0,"review_rate":0.0156,"wrong_merges":0,"coverage":0.9844},"ci95":{"precision":[1.0,1.0],"recall":[0.8542,0.949],"f1":[0.9213,0.9738],"ece":[0.001,0.0066],"brier":[0.0002,0.0014],"coverage":[0.9661,0.9931]},"resamples":1000,"unit":"business (cluster bootstrap)","businesses":["B026","B027","B028","B029","B030"]},"cost":{"assumptions":{"hourly_cost":36.22,"review_minutes":6.0,"manual_minutes":2.0,"unrecovered_share":1.0,"keel_monthly":0.0},"table":[{"business_id":"B026","method":"no_check","shifts":1963,"true_unbilled":68,"flagged":0,"caught":0,"false_alarms":0,"review_hours":0.0,"review_cost":0.0,"revenue_lost":14352.56,"subscription":0.0,"total_cost":14352.56},{"business_id":"B026","method":"manual_every_shift","shifts":1963,"true_unbilled":68,"flagged":68,"caught":68,"false_alarms":0,"review_hours":36.6,"review_cost":1325.16,"revenue_lost":0.0,"subscription":0.0,"total_cost":1325.16},{"business_id":"B026","method":"exact_name_rule","shifts":1963,"true_unbilled":68,"flagged":821,"caught":68,"false_alarms":753,"review_hours":45.9,"review_cost":1662.69,"revenue_lost":0.0,"subscription":0.0,"total_cost":1662.69},{"business_id":"B026","method":"keel","shifts":1963,"true_unbilled":68,"flagged":66,"caught":66,"false_alarms":0,"review_hours":3.7,"review_cost":133.66,"revenue_lost":431.66,"subscription":0.0,"total_cost":565.32},{"business_id":"B027","method":"no_check","shifts":1278,"true_unbilled":40,"flagged":0,"caught":0,"false_alarms":0,"review_hours":0.0,"review_cost":0.0,"revenue_lost":7509.36,"subscription":0.0,"total_cost":7509.36},{"business_id":"B027","method":"manual_every_shift","shifts":1278,"true_unbilled":40,"flagged":40,"caught":40,"false_alarms":0,"review_hours":21.8,"review_cost":789.93,"revenue_lost":0.0,"subscription":0.0,"total_cost":789.93},{"business_id":"B027","method":"exact_name_rule","shifts":1278,"true_unbilled":40,"flagged":665,"caught":38,"false_alarms":627,"review_hours":34.0,"review_cost":1233.11,"revenue_lost":296.42,"subscription":0.0,"total_cost":1529.53},{"business_id":"B027","method":"keel","shifts":1278,"true_unbilled":40,"flagged":38,"caught":38,"false_alarms":0,"review_hours":1.9,"review_cost":70.46,"revenue_lost":296.42,"subscription":0.0,"total_cost":366.89},{"business_id":"B028","method":"no_check","shifts":1181,"true_unbilled":43,"flagged":0,"caught":0,"false_alarms":0,"review_hours":0.0,"review_cost":0.0,"revenue_lost":9865.64,"subscription":0.0,"total_cost":9865.64},{"business_id":"B028","method":"manual_every_shift","shifts":1181,"true_unbilled":43,"flagged":43,"caught":43,"false_alarms":0,"review_hours":22.1,"review_cost":800.95,"revenue_lost":0.0,"subscription":0.0,"total_cost":800.95},{"business_id":"B028","method":"exact_name_rule","shifts":1181,"true_unbilled":43,"flagged":522,"caught":43,"false_alarms":479,"review_hours":29.3,"review_cost":1062.05,"revenue_lost":0.0,"subscription":0.0,"total_cost":1062.05},{"business_id":"B028","method":"keel","shifts":1181,"true_unbilled":43,"flagged":46,"caught":41,"false_alarms":5,"review_hours":2.6,"review_cost":93.59,"revenue_lost":325.24,"subscription":0.0,"total_cost":418.83},{"business_id":"B029","method":"no_check","shifts":2911,"true_unbilled":92,"flagged":0,"caught":0,"false_alarms":0,"review_hours":0.0,"review_cost":0.0,"revenue_lost":8316.53,"subscription":0.0,"total_cost":8316.53},{"business_id":"B029","method":"manual_every_shift","shifts":2911,"true_unbilled":92,"flagged":92,"caught":92,"false_alarms":0,"review_hours":51.3,"review_cost":1856.74,"revenue_lost":0.0,"subscription":0.0,"total_cost":1856.74},{"business_id":"B029","method":"exact_name_rule","shifts":2911,"true_unbilled":92,"flagged":1430,"caught":86,"false_alarms":1344,"review_hours":75.5,"review_cost":2736.32,"revenue_lost":465.96,"subscription":0.0,"total_cost":3202.28},{"business_id":"B029","method":"keel","shifts":2911,"true_unbilled":92,"flagged":95,"caught":89,"false_alarms":6,"review_hours":5.0,"review_cost":181.78,"revenue_lost":253.58,"subscription":0.0,"total_cost":435.37}],"summary":{"vs":{"no_check":{"mean_per_business":9564.42,"ci95":[7511.82,12310.72],"per_business":{"B026":13787.24,"B027":7142.47,"B028":9446.81,"B029":7881.16}},"manual_every_shift":{"mean_per_business":746.59,"ci95":[402.58,1171.79],"per_business":{"B026":759.84,"B027":423.04,"B028":382.12,"B029":1421.37}},"exact_name_rule":{"mean_per_business":1417.53,"ci95":[773.08,2349.53],"per_business":{"B026":1097.37,"B027":1162.64,"B028":643.22,"B029":2766.91}}},"totals":[{"method":"exact_name_rule","total_cost":7456.55,"review_cost":6694.17,"revenue_lost":762.38,"review_hours":184.7,"caught":235,"true_unbilled":243,"flagged":3438,"false_alarms":3203},{"method":"keel","total_cost":1786.41,"review_cost":479.49,"revenue_lost":1306.9,"review_hours":13.2,"caught":234,"true_unbilled":243,"flagged":245,"false_alarms":11},{"method":"manual_every_shift","total_cost":4772.78,"review_cost":4772.78,"revenue_lost":0.0,"review_hours":131.8,"caught":243,"true_unbilled":243,"flagged":243,"false_alarms":0},{"method":"no_check","total_cost":40044.09,"review_cost":0.0,"revenue_lost":40044.09,"review_hours":0.0,"caught":0,"true_unbilled":243,"flagged":0,"false_alarms":0}],"businesses":["B026","B027","B028","B029"]},"terms":[{"business_id":"B026","method":"no_check","reviewed":0,"missed_value":25669.0,"yearly":0.5591,"caught":0,"true_unbilled":68,"false_alarms":0,"shifts":1963},{"business_id":"B026","method":"manual_every_shift","reviewed":1963,"missed_value":0.0,"yearly":0.5591,"caught":68,"true_unbilled":68,"false_alarms":0,"shifts":1963},{"business_id":"B026","method":"exact_name_rule","reviewed":821,"missed_value":0.0,"yearly":0.5591,"caught":68,"true_unbilled":68,"false_alarms":753,"shifts":1963},{"business_id":"B026","method":"keel","reviewed":66,"missed_value":772.0,"yearly":0.5591,"caught":66,"true_unbilled":68,"false_alarms":0,"shifts":1963},{"business_id":"B027","method":"no_check","reviewed":0,"missed_value":14668.0,"yearly":0.512,"caught":0,"true_unbilled":40,"false_alarms":0,"shifts":1278},{"business_id":"B027","method":"manual_every_shift","reviewed":1278,"missed_value":0.0,"yearly":0.512,"caught":40,"true_unbilled":40,"false_alarms":0,"shifts":1278},{"business_id":"B027","method":"exact_name_rule","reviewed":665,"missed_value":579.0,"yearly":0.512,"caught":38,"true_unbilled":40,"false_alarms":627,"shifts":1278},{"business_id":"B027","method":"keel","reviewed":38,"missed_value":579.0,"yearly":0.512,"caught":38,"true_unbilled":40,"false_alarms":0,"shifts":1278},{"business_id":"B028","method":"no_check","reviewed":0,"missed_value":17563.0,"yearly":0.5617,"caught":0,"true_unbilled":43,"false_alarms":0,"shifts":1181},{"business_id":"B028","method":"manual_every_shift","reviewed":1181,"missed_value":0.0,"yearly":0.5617,"caught":43,"true_unbilled":43,"false_alarms":0,"shifts":1181},{"business_id":"B028","method":"exact_name_rule","reviewed":522,"missed_value":0.0,"yearly":0.5617,"caught":43,"true_unbilled":43,"false_alarms":479,"shifts":1181},{"business_id":"B028","method":"keel","reviewed":46,"missed_value":579.0,"yearly":0.5617,"caught":41,"true_unbilled":43,"false_alarms":5,"shifts":1181},{"business_id":"B029","method":"no_check","reviewed":0,"missed_value":15742.0,"yearly":0.5283,"caught":0,"true_unbilled":92,"false_alarms":0,"shifts":2911},{"business_id":"B029","method":"manual_every_shift","reviewed":2911,"missed_value":0.0,"yearly":0.5283,"caught":92,"true_unbilled":92,"false_alarms":0,"shifts":2911},{"business_id":"B029","method":"exact_name_rule","reviewed":1430,"missed_value":882.0,"yearly":0.5283,"caught":86,"true_unbilled":92,"false_alarms":1344,"shifts":2911},{"business_id":"B029","method":"keel","reviewed":95,"missed_value":480.0,"yearly":0.5283,"caught":89,"true_unbilled":92,"false_alarms":6,"shifts":2911}],"weeks":{"B026":93.0,"B027":101.6,"B028":92.6,"B029":98.4}},"seconds":208.7},"simulated":true,"version":"0.3.0"}</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id);
+const AUD=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0});
+const NUM=new Intl.NumberFormat('en-AU');
+const money=v=>AUD.format(Math.round(v||0)).replace('A$','$');
+function say(t){$('live').textContent='';setTimeout(()=>$('live').textContent=t,30)}
+$('simtag').hidden=!D.simulated;
+(function(){const T=['system','light','dark'],I={system:'◐',light:'☀',dark:'☾'},N={system:'System',light:'Light',dark:'Dark'};let th='system';
+ try{th=localStorage.getItem('keel-theme')||'system'}catch(e){}
+ const apply=()=>{if(th==='system')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',th);
+  const b=$('themebtn');b.querySelector('.ti').textContent=I[th];b.querySelector('.lbltxt').textContent=N[th];b.setAttribute('aria-label',`Theme: ${N[th]}. Change theme`)};
+ $('themebtn').onclick=()=>{th=T[(T.indexOf(th)+1)%3];try{localStorage.setItem('keel-theme',th)}catch(e){}apply();say('Theme: '+N[th])};apply()})();
+
+// ================= how the model learns, and what it saves (data: D.learning, from `python -m keel learning`)
+(function learningPage(){
+ const L=D.learning;
+ if(!L){['learning','savings'].forEach(id=>{const s=$(id);if(s)s.innerHTML=`<h2>${id==='learning'?'How the model learns':'What Keel saves'}</h2><p class="muted">Run <code>python -m keel learning</code>, then <code>python -m keel run</code>, to add these measurements.</p>`});return}
+ const f2=x=>x==null?'–':(+x).toFixed(2),f3=x=>x==null?'–':(+x).toFixed(3),f4=x=>x==null?'–':(+x).toFixed(4),p1=x=>x==null?'–':(x*100).toFixed(1)+'%';
+ const fb=x=>x==null?'–':x===0?'0':x>=0.01?(+x).toFixed(3):(+x).toPrecision(2).replace(/0+$/,'').replace(/\.$/,'');
+ const sm=v=>(v<0?'−':'')+money(Math.abs(v));
+ const NAMES={brier:'Brier score',f1:'F1 score',ece:'Calibration error (ECE)',review_rate:'Share sent for review',coverage:'Conformal coverage'};
+ const FMT={brier:fb,f1:f3,ece:f4,review_rate:p1,coverage:p1};
+ const LOWER={brier:true,ece:true,review_rate:true,f1:false,coverage:false};
+ $('ln-test').textContent=`${L.test.businesses.length} held-out test businesses (${L.test.businesses.join(', ')})`;
+ const T=L.test,P=T.point,C=T.ci95,ci=(k,fmt)=>`95% CI ${fmt(C[k][0])}–${fmt(C[k][1])}`;
+ $('ln-stats').innerHTML=[['F1 score (duplicates)',f3(P.f1),ci('f1',f3),''],['Precision',f3(P.precision),ci('precision',f3),P.wrong_merges===0?'No wrong merges':''],
+  ['Calibration error (ECE)',f4(P.ece),ci('ece',f4),P.ece<0.05?'✓ Release gate is below 0.05':'✗ Above the 0.05 gate'],
+  ['Conformal coverage',p1(P.coverage),ci('coverage',p1),P.coverage>=0.9?'✓ Target 90%':'✗ Below the 90% target'],
+  ['Sent for your review',p1(P.review_rate),'when confidence cannot support yes or no','']]
+  .map(s=>`<div class="stat"><span class="small muted">${s[0]}</span><span class="v">${s[1]}</span><span class="ci">${s[2]}</span>${s[3]?`<br><span class="tg ${s[3].startsWith('✗')?'fail':'pass'}">${s[3]}</span>`:''}</div>`).join('');
+
+ // ---------- generic charts (one y-axis; hover tooltip; table view)
+ function tip(el){let t=el.querySelector('.ctip');if(!t){t=document.createElement('div');t.className='ctip';t.hidden=true;el.appendChild(t)}return t}
+ function ticksLin(lo,hi){const span=hi-lo||1,step=Math.pow(10,Math.floor(Math.log10(span/4)));const m=[1,2,2.5,5,10].find(k=>span/(k*step)<=5)||10;const s=m*step,out=[];for(let v=Math.ceil(lo/s)*s;v<=hi+1e-12;v+=s)out.push(+v.toPrecision(10));return out}
+ function lineChart(el,o){
+  const W=el.clientWidth||520,H=el.clientHeight||250,M={l:56,r:16,t:12,b:38};
+  const xs=o.x,lx=v=>o.xlog?Math.log10(v):v,X0=lx(Math.min(...xs)),X1=lx(Math.max(...xs));
+  const all=o.series.flatMap(s=>s.y.map((v,i)=>[v,s.sd?s.sd[i]:0])).filter(a=>a[0]!=null);
+  let lo=Math.min(...all.map(a=>a[0]-a[1])),hi=Math.max(...all.map(a=>a[0]+a[1]));
+  if(o.ref!=null){lo=Math.min(lo,o.ref);hi=Math.max(hi,o.ref)}
+  if(o.ylog){const nz=all.map(a=>a[0]).filter(v=>v>0);lo=Math.pow(10,Math.floor(Math.log10(Math.min(...nz))));o.floor=lo}else{const pad=(hi-lo)*0.12||Math.abs(hi)*0.1||0.01;lo=o.zero?0:lo-pad;hi=hi+pad;if(o.max1)hi=Math.min(hi,1.0005)}
+  const ly=v=>o.ylog?Math.log10(Math.max(v,o.floor)):v,Y0=ly(lo),Y1=ly(hi);
+  const X=v=>M.l+(lx(v)-X0)/(X1-X0||1)*(W-M.l-M.r),Y=v=>M.t+(1-(ly(v)-Y0)/(Y1-Y0||1))*(H-M.t-M.b);
+  const yt=o.ylog?(()=>{const a=[];for(let e=Math.floor(Y0);e<=Math.ceil(Y1);e++){const v=Math.pow(10,e);if(v>=lo*0.999&&v<=hi*1.001)a.push(v)}return a.length?a:[lo,hi]})():ticksLin(lo,hi);
+  let g=yt.map(t=>`<line x1="${M.l}" x2="${W-M.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${M.l-8}" y="${Y(t)+4}" text-anchor="end" font-size="12" fill="var(--muted)">${o.ylog&&t===o.floor&&all.some(a=>a[0]===0)?'≤ '+o.yfmt(t):o.yfmt(t)}</text>`).join('');
+  g+=xs.map(v=>`<text x="${X(v)}" y="${H-M.b+18}" text-anchor="middle" font-size="12" fill="var(--muted)">${o.xfmt(v)}</text>`).join('');
+  g+=`<text x="${(M.l+W-M.r)/2}" y="${H-4}" text-anchor="middle" font-size="12" fill="var(--muted)">${o.xlabel}</text>`;
+  if(o.ref!=null)g+=`<line x1="${M.l}" x2="${W-M.r}" y1="${Y(o.ref)}" y2="${Y(o.ref)}" stroke="var(--muted)" stroke-dasharray="5 4"/><text x="${W-M.r}" y="${Y(o.ref)-6}" text-anchor="end" font-size="12" fill="var(--muted)">${o.refLabel}</text>`;
+  o.series.forEach(s=>{if(s.sd){const up=xs.map((v,i)=>`${X(v)},${Y(Math.min(s.y[i]+s.sd[i],o.max1?1:Infinity))}`),dn=xs.map((v,i)=>`${X(v)},${Y(Math.max(s.y[i]-s.sd[i],o.ylog?o.floor:-Infinity))}`).reverse();
+    g+=`<polygon points="${up.concat(dn).join(' ')}" fill="var(--${s.c})" opacity="0.14"/>`}});
+  o.series.forEach((s,k)=>{const pts=xs.map((v,i)=>s.y[i]==null?null:[X(v),Y(s.y[i])]).filter(Boolean);
+   g+=`<polyline fill="none" stroke="var(--${s.c})" stroke-width="2" stroke-dasharray="${s.dash||''}" points="${pts.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}"/>`+
+    pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--card)" stroke="var(--${s.c})" stroke-width="2"/>`).join('')});
+  const hit=xs.map((v,i)=>{const a=i?(X(xs[i-1])+X(v))/2:M.l,b=i<xs.length-1?(X(v)+X(xs[i+1]))/2:W-M.r;return `<rect x="${a}" y="${M.t}" width="${b-a}" height="${H-M.t-M.b}" fill="transparent" data-i="${i}"/>`}).join('');
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}<line class="xh" x1="0" x2="0" y1="${M.t}" y2="${H-M.b}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>${hit}</svg>`;
+  el.setAttribute('aria-label',o.desc);
+  const t=tip(el),xh=el.querySelector('.xh');
+  el.querySelectorAll('rect[data-i]').forEach(r=>{r.addEventListener('mousemove',()=>{const i=+r.dataset.i;xh.setAttribute('x1',X(xs[i]));xh.setAttribute('x2',X(xs[i]));xh.setAttribute('visibility','visible');
+    t.hidden=false;t.style.left=X(xs[i])+'px';t.style.top=Math.min(...o.series.map(s=>s.y[i]==null?H:Y(s.y[i])))+'px';
+    t.innerHTML=`<b>${o.xfmt(xs[i])} ${o.xunit||''}</b>`+o.series.map(s=>s.y[i]==null?'':`<br>${s.name}: ${o.yfmt(s.y[i])}${s.sd&&s.sd[i]?' ± '+o.yfmt(s.sd[i]):''}`).join('')});
+   r.addEventListener('mouseleave',()=>{t.hidden=true;xh.setAttribute('visibility','hidden')})})}
+ const legend=(id,series)=>{$(id).innerHTML=series.map(s=>`<span><span class="k" style="background:var(--${s.c})${s.dash?';background:repeating-linear-gradient(90deg,var(--'+s.c+') 0 5px,transparent 5px 8px)':''}"></span>${s.name}${s.sd?' (band: ±1 SD over repeats)':''}</span>`).join('')};
+ const table=(id,head,rows)=>{$(id).innerHTML=`<thead><tr>${head.map((h,i)=>`<th scope="col"${i?' class="n"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>i?`<td class="n">${c}</td>`:`<th scope="row" style="font-weight:500;color:var(--ink)">${c}</th>`).join('')}</tr>`).join('')}</tbody>`};
+ const n0=v=>NUM.format(v);
+
+ // 1. learning curve by training pairs
+ const PC=L.pair_curve||[],lcx=PC.map(r=>r.train_pairs);
+ function drawLC(){const m=$('lc-m').value,hasTrain=('train_'+m) in (PC[0]||{});
+  const S=[{name:'Held-out test',c:'s1',y:PC.map(r=>r['test_'+m]),sd:PC.map(r=>r['test_'+m+'_sd'])}];
+  if(hasTrain)S.push({name:'Training',c:'s2',dash:'6 4',y:PC.map(r=>r['train_'+m])});
+  legend('lc-leg',S);
+  lineChart($('lc'),{x:lcx,series:S,xlog:true,ylog:m==='brier',max1:m==='f1'||m==='review_rate',xfmt:n0,yfmt:FMT[m],xlabel:'Training pairs (log scale)',xunit:'training pairs',
+   desc:`${NAMES[m]} against the number of training pairs, ${lcx[0]} to ${n0(lcx[lcx.length-1])}. A table version follows.`});
+  const a=PC[0],b=PC[PC.length-1],multi=PC.filter(r=>r.repeats>1),bm=multi[multi.length-1]||b;
+  const tol=LOWER[m]?Math.max(b['test_'+m]*0.5,1e-4):0.005;
+  const st=PC.find((r,i)=>PC.slice(i).every(q=>Math.abs(q['test_'+m]-b['test_'+m])<=tol));
+  const gapA=hasTrain?a['train_'+m]-a['test_'+m]:null,gapB=hasTrain?Math.abs(b['train_'+m]-b['test_'+m]):null;
+  const over=hasTrain&&(LOWER[m]?a['train_'+m]<a['test_'+m]*0.5:a['train_'+m]>a['test_'+m]+0.03);
+  $('lc-read').innerHTML=`<b>Reading:</b> from ${a.train_pairs} to ${n0(b.train_pairs)} training pairs, held-out ${NAMES[m].replace(/^[A-Z](?=[a-z])/,c=>m==='brier'?c:c.toLowerCase())} went from ${FMT[m](a['test_'+m])} to ${FMT[m](b['test_'+m])}`+
+   (m==='brier'&&b.test_brier>0?` (${(a.test_brier/b.test_brier).toFixed(0)}× better)`:'')+`, and the spread between random draws shrank from ±${FMT[m](a['test_'+m+'_sd'])} to ±${FMT[m](bm['test_'+m+'_sd'])} (at ${n0(bm.train_pairs)} pairs). `+
+   (st?`It settles from about ${n0(st.train_pairs)} pairs. `:'')+
+   (over?`With only ${a.train_pairs} pairs the model fits its own training pairs ${a['train_'+m]===0||a['train_'+m]===1?'perfectly':'much better'} (${NAMES[m]} ${FMT[m](a['train_'+m])}) but not new ones: too little data. `:'')+
+   (gapB!=null?`At full size, training and held-out scores differ by ${FMT[m](gapB)}, so it is not memorising its training data. `:'')+
+   `By whole businesses the curve is flat from one training business: synthetic duplicates are easy to separate, so expect real data to need more.`;
+  table('lc-tab',['Training pairs','Repeats','Held-out','± SD',hasTrain?'Training':''].filter(Boolean),PC.map(r=>[n0(r.train_pairs),r.repeats,FMT[m](r['test_'+m]),FMT[m](r['test_'+m+'_sd'])].concat(hasTrain?[FMT[m](r['train_'+m])]:[])))}
+ $('lc-m').onchange=drawLC;
+
+ // 2. calibration curve by clean labels
+ const CC=L.calibration_curve,ccx=CC.map(r=>r.clean_labels);
+ function drawCC(){const m=$('cc-m').value;
+  const S=[{name:'Held-out test',c:'s1',y:CC.map(r=>r[m]),sd:m==='ece'?CC.map(r=>r.ece_sd):null}];legend('cc-leg',S);
+  lineChart($('cc'),{x:ccx,series:S,xlog:true,max1:m!=='ece',xfmt:n0,yfmt:m==='ece'?f3:FMT[m],xlabel:'Clean, checked labels used for calibration (log scale)',xunit:'clean labels',
+   ref:m==='coverage'?0.9:m==='ece'?0.05:null,refLabel:m==='coverage'?'target 90%':'release gate 0.05',zero:m==='ece',
+   desc:`${NAMES[m]} against the number of clean labels used to calibrate. A table version follows.`});
+  const a=CC[0],k=CC.find(r=>r.clean_labels>=100)||CC[CC.length-1];
+  $('cc-read').innerHTML=`<b>Reading:</b> with only ${a.clean_labels} checked labels Keel sends ${p1(a.review_rate)} of pairs for review and covers ${p1(a.coverage)}; with ${k.clean_labels} it sends ${p1(k.review_rate)} and covers ${p1(k.coverage)}. `+
+   `About ${k.clean_labels} checked examples are enough for honest confidence; more barely change it. Keel abstains rather than guess when it has too few.`;
+  table('cc-tab',['Clean labels','Repeats','ECE','Coverage','Sent for review','F1'],CC.map(r=>[n0(r.clean_labels),r.repeats,f4(r.ece),p1(r.coverage),p1(r.review_rate),f2(r.f1)]))}
+ $('cc-m').onchange=drawCC;
+
+ // 3. label noise
+ const NZ=L.noise,nzx=NZ.map(r=>r.noise_rate);
+ function drawNZ(){const S=[{name:'With Keel’s noise correction',c:'s1',y:NZ.map(r=>r.corrected.ece_before_calibration)},
+   {name:'Without correction',c:'s2',dash:'6 4',y:NZ.map(r=>r.naive.ece_before_calibration)}];legend('nz-leg',S);
+  lineChart($('nz'),{x:nzx,series:S,zero:true,xfmt:v=>(v*100).toFixed(0)+'%',yfmt:f2,xlabel:'Share of training labels that are wrong',xunit:'wrong labels',
+   desc:'Calibration error before calibration, with and without noise correction, as the share of wrong training labels rises from 0 to 40%. A table version follows.'});
+  const z=NZ[NZ.length-1];
+  $('nz-read').innerHTML=`<b>Reading:</b> when ${(z.noise_rate*100).toFixed(0)}% of training labels are wrong, the correction keeps the confidence error at ${f2(z.corrected.ece_before_calibration)} against ${f2(z.naive.ece_before_calibration)} without it. `+
+   `Ranking stays perfect in both (AUC ${f2(z.corrected.auc)}), and after calibration on clean labels both reach F1 ${f2(z.corrected.f1_after_calibration)}. So the correction matters most when few clean labels exist, which is the normal case for a new business.`;
+  table('nz-tab',['Wrong labels','ECE with correction','ECE without','AUC','F1 after calibration'],NZ.map(r=>[(r.noise_rate*100).toFixed(0)+'%',f4(r.corrected.ece_before_calibration),f4(r.naive.ece_before_calibration),f2(r.corrected.auc),f2(r.corrected.f1_after_calibration)]))}
+
+ // 4. reliability diagram
+ function drawRel(){const el=$('rel'),R=L.reliability,W=el.clientWidth||520,H=el.clientHeight||250,M={l:56,r:16,t:12,b:38};
+  const X=v=>M.l+v*(W-M.l-M.r),Y=v=>M.t+(1-v)*(H-M.t-M.b),tk=[0,0.25,0.5,0.75,1];
+  let g=tk.map(t=>`<line x1="${M.l}" x2="${W-M.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${M.l-8}" y="${Y(t)+4}" text-anchor="end" font-size="12" fill="var(--muted)">${(t*100).toFixed(0)}%</text><text x="${X(t)}" y="${H-M.b+18}" text-anchor="middle" font-size="12" fill="var(--muted)">${(t*100).toFixed(0)}%</text>`).join('');
+  g+=`<text x="${(M.l+W-M.r)/2}" y="${H-4}" text-anchor="middle" font-size="12" fill="var(--muted)">Stated confidence</text><text x="14" y="${(M.t+H-M.b)/2}" transform="rotate(-90 14 ${(M.t+H-M.b)/2})" text-anchor="middle" font-size="12" fill="var(--muted)">Observed share that were duplicates</text>`;
+  g+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="var(--muted)" stroke-dasharray="5 4"/>`;
+  g+=R.bins.map((b,i)=>`<circle cx="${X(b.confidence)}" cy="${Y(b.observed)}" r="${Math.max(5,Math.min(9,3+Math.sqrt(b.n)/3))}" fill="var(--s1)" stroke="var(--card)" stroke-width="2" data-i="${i}" style="cursor:default"/>`).join('');
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>`;
+  el.setAttribute('aria-label',`Reliability diagram: stated confidence against observed frequency for ${R.n} held-out pairs; ECE ${f4(R.ece)}. A table version follows.`);
+  const t=tip(el);el.querySelectorAll('circle[data-i]').forEach(c=>{const b=R.bins[+c.dataset.i];c.addEventListener('mouseenter',()=>{t.hidden=false;t.style.left=c.getAttribute('cx')+'px';t.style.top=c.getAttribute('cy')+'px';
+   t.innerHTML=`<b>${(b.lo*100).toFixed(0)}–${(b.hi*100).toFixed(0)}% bin</b><br>${n0(b.n)} pairs<br>stated ${p1(b.confidence)}, observed ${p1(b.observed)}`});c.addEventListener('mouseleave',()=>t.hidden=true)});
+  $('rel-read').innerHTML=`<b>Reading:</b> points on the dashed line mean the stated confidence matches reality. Over ${n0(R.n)} held-out pairs (${n0(R.positives)} true duplicates) the average gap is ${f4(R.ece)} (ECE) and the Brier score ${f4(R.brier)}. `+
+   `Most pairs sit at the extremes, where the model is sure.`+(()=>{const mid=R.bins.filter(b=>b.lo>=0.1&&b.hi<=0.9);if(!mid.length)return '';const n=mid.reduce((a,b)=>a+b.n,0),obs=mid.reduce((a,b)=>a+b.n*b.observed,0)/n,conf=mid.reduce((a,b)=>a+b.n*b.confidence,0)/n;
+    return ` The ${n0(n)} pairs stated between 10% and 90% were ${p1(obs)} duplicates against ${p1(conf)} stated: Keel is ${obs>conf?'slightly cautious there, the safe direction':'slightly overconfident there'}, and these are the pairs it sends to you.`})();
+  table('rel-tab',['Confidence bin','Pairs','Stated','Observed'],R.bins.map(b=>[`${(b.lo*100).toFixed(0)}–${(b.hi*100).toFixed(0)}%`,n0(b.n),p1(b.confidence),p1(b.observed)]))}
+
+ // 5. learned weights (diverging bars)
+ (function(){const F=L.learned.fields.filter(r=>r.level!=='different'||['phone','email','first','last','address','locality'].includes(r.field));
+  const mx=Math.max(...F.map(r=>Math.abs(r.weight_bits)));const FN={first:'First name',last:'Last name',phone:'Phone',email:'Email',address:'Address',locality:'Suburb'};
+  $('wts').innerHTML=`<table><caption>Learned evidence by field and comparison result (prior share of duplicates among candidate pairs: ${p1(L.learned.prior)})</caption><thead><tr><th scope="col">Field: result</th><th scope="col" style="width:55%">Evidence</th><th scope="col" class="n">Bits</th></tr></thead><tbody>`+
+   F.map(r=>{const w=r.weight_bits,pct=Math.abs(w)/mx*50;return `<tr><th scope="row" style="font-weight:500;color:var(--ink)">${FN[r.field]}: ${r.level}</th><td><div style="position:relative;height:12px;background:linear-gradient(90deg,transparent calc(50% - 1px),var(--line) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px))">
+    <div style="position:absolute;top:1px;height:10px;border-radius:3px;background:var(--${w>=0?'s1':'s2'});${w>=0?`left:50%;width:${pct}%`:`right:50%;width:${pct}%`}"></div></div></td><td class="n">${w>0?'+':''}${w.toFixed(1)}</td></tr>`}).join('')+'</tbody></table>'})();
+
+ // model card + limits
+ $('mcard').innerHTML=[['Task','Is this pair of contacts the same person? Plus roster-to-accounts links and unbilled shifts, with the same method.'],
+  ['Inputs','Field-by-field comparison levels, turned into one Fellegi–Sunter evidence weight. Names and contact details are pseudonymised first.'],
+  ['Training data',`Keel-Synth AU synthetic businesses only (${L.splits.train.length} training, ${L.splits.val.length} validation, ${L.splits.test.length} test). No customer or Xero data, as Xero's terms require.`],
+  ['Labels','A bookkeeper-style rule (noisy), corrected for label noise with a transition matrix; then calibrated on clean checked examples.'],
+  ['Decision rule','Split conformal prediction at 90% coverage. If both answers stay plausible, Keel asks a person instead of deciding.'],
+  ['Release gates','Top-5 precision ≥ 0.90, ECE < 0.05, coverage ≥ 88%, no number mismatches in the written explanations.'],
+  ['Measured on',`${L.generated}, ${n0(L.reliability.n)} held-out pairs.`]].map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+ $('ln-limits').innerHTML=`<b>Not yet measured, and why it matters.</b> Accuracy on real businesses (synthetic data is cleaner, so expect lower scores; the answer key on your own data measures this). `+
+  `A learning curve for the unbilled-shift model (it needs full scans per training size). Drift on real data over months (Readiness Pulse watches the inputs; model accuracy needs answer keys). We report these gaps rather than hide them.`;
+
+ // ---------- savings
+ const CO=L.cost,TERMS=CO.terms,METH=[['no_check','No check'],['exact_name_rule','Exact-name rule'],['manual_every_shift','Check every shift by hand'],['keel','Keel']];
+ const FIELDS=[['hourly_cost','Staff cost per hour (AUD)','SCHADS Level 2 base, July 2025',0.5],['review_minutes','Minutes to check one flagged shift','Keel planning estimate',0.5],
+  ['manual_minutes','Minutes per shift, checking every shift','Keel planning estimate',0.5],['unrecovered_share','Share of a missed shift never recovered (%)','NDIS 90-day limit: 100%',1],['keel_monthly','Keel price per month (AUD)','Enter your price; 0 shows the break-even',1]];
+ let A=Object.assign({},CO.assumptions);
+ const toUI=(k,v)=>k==='unrecovered_share'?v*100:v,fromUI=(k,v)=>k==='unrecovered_share'?v/100:v;
+ $('calc').innerHTML=FIELDS.map(f=>`<div><label for="a-${f[0]}">${f[1]}</label><input id="a-${f[0]}" type="number" inputmode="decimal" min="0" step="${f[3]}" value="${toUI(f[0],A[f[0]])}"><div class="src">${f[2]}</div></div>`).join('');
+ const bids=[...new Set(TERMS.map(t=>t.business_id))];
+ function costs(a){const out={};TERMS.forEach(t=>{const mins=(t.method==='manual_every_shift'?a.manual_minutes:a.review_minutes)*t.reviewed;
+   const review=mins/60*a.hourly_cost*t.yearly,lost=t.missed_value*a.unrecovered_share*t.yearly,sub=t.method==='keel'?a.keel_monthly*12:0;
+   (out[t.business_id]=out[t.business_id]||{})[t.method]={review,lost,sub,total:review+lost+sub,hours:mins/60*t.yearly,t}});return out}
+ function boot(per){let s=2024;const rnd=()=>((s=(s*1103515245+12345)%2147483648)/2147483648);const d=[];
+  for(let b=0;b<2000;b++){let m=0;for(let i=0;i<per.length;i++)m+=per[Math.floor(rnd()*per.length)];d.push(m/per.length)}d.sort((x,y)=>x-y);return [d[49],d[1949]]}
+ function drawSavings(){const c=costs(A),avg=k=>bids.reduce((s,b)=>s+c[b][k].total,0)/bids.length;
+  const vs=METH.slice(0,3).map(([k,n])=>{const per=bids.map(b=>c[b][k].total-c[b].keel.total);return {k,n,mean:per.reduce((s,x)=>s+x,0)/per.length,ci:boot(per)}});
+  const best=vs.reduce((a,b)=>Math.abs(b.mean)<Math.abs(a.mean)?b:a);
+  const be=(vs.find(v=>v.k==='manual_every_shift').mean+A.keel_monthly*12)/12;
+  $('sv-stats').innerHTML=vs.map(v=>`<div class="stat"><span class="small muted">Saving vs ${v.n.toLowerCase()}</span><span class="v">${sm(v.mean)}</span><span class="ci">per business per year · 95% CI ${sm(v.ci[0])} to ${sm(v.ci[1])}</span></div>`).join('')+
+   `<div class="stat"><span class="small muted">Break-even Keel price</span><span class="v">${money(Math.max(0,be))}</span><span class="ci">per month, against checking every shift by hand</span></div>`;
+  $('calc-note').textContent=A.keel_monthly>0?`Savings include a Keel price of ${money(A.keel_monthly)} a month.`:'Savings are before Keel’s price.';
+  // stacked horizontal bars: average yearly cost per business
+  const el=$('cost'),W=el.clientWidth||520,H=el.clientHeight||230,M={l:170,r:90,t:6,b:30},rows=METH.map(([k,n])=>{const r=bids.map(b=>c[b][k]);return {k,n,review:r.reduce((s,x)=>s+x.review+x.sub,0)/bids.length,lost:r.reduce((s,x)=>s+x.lost,0)/bids.length}});
+  const mx=Math.max(...rows.map(r=>r.review+r.lost),1),bh=Math.min(28,(H-M.t-M.b)/rows.length-12),X=v=>M.l+v/mx*(W-M.l-M.r);
+  let g=ticksLin(0,mx).map(t=>`<line x1="${X(t)}" x2="${X(t)}" y1="${M.t}" y2="${H-M.b}" stroke="var(--line)"/><text x="${X(t)}" y="${H-M.b+18}" text-anchor="middle" font-size="12" fill="var(--muted)">${money(t)}</text>`).join('');
+  rows.forEach((r,i)=>{const y=M.t+i*((H-M.t-M.b)/rows.length)+((H-M.t-M.b)/rows.length-bh)/2,w1=X(r.review)-M.l,w2=X(r.review+r.lost)-X(r.review);
+   g+=`<text x="${M.l-10}" y="${y+bh/2+4}" text-anchor="end" font-size="13" fill="var(--ink)" font-weight="${r.k==='keel'?700:400}">${r.n}</text>`;
+   if(w1>0.5)g+=`<rect x="${M.l}" y="${y}" width="${Math.max(w1-(w2>0.5?1:0),1)}" height="${bh}" rx="4" fill="var(--s1)" data-r="${i}" data-p="review"/>`;
+   if(w2>0.5)g+=`<rect x="${X(r.review)+(w1>0.5?1:0)}" y="${y}" width="${Math.max(w2-(w1>0.5?1:0),1)}" height="${bh}" rx="4" fill="var(--s2)" data-r="${i}" data-p="lost"/>`;
+   g+=`<text x="${X(r.review+r.lost)+8}" y="${y+bh/2+4}" font-size="13" fill="var(--ink)" font-variant-numeric="tabular-nums">${money(r.review+r.lost)}</text>`});
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>`;
+  el.setAttribute('aria-label','Average yearly cost per business by method: '+rows.map(r=>`${r.n} ${money(r.review+r.lost)}`).join(', ')+'. A table version follows.');
+  const t=tip(el);el.querySelectorAll('rect[data-r]').forEach(rc=>{const r=rows[+rc.dataset.r];rc.addEventListener('mousemove',e=>{const bb=el.getBoundingClientRect();t.hidden=false;t.style.left=(e.clientX-bb.left)+'px';t.style.top=(+rc.getAttribute('y'))+'px';
+   t.innerHTML=`<b>${r.n}</b><br>Checking time: ${money(r.review)}<br>Revenue lost: ${money(r.lost)}`});rc.addEventListener('mouseleave',()=>t.hidden=true)});
+  const tot=k=>{const r=bids.map(b=>c[b][k]);return {hours:r.reduce((s,x)=>s+x.hours,0)/bids.length,caught:r.reduce((s,x)=>s+x.t.caught,0),truth:r.reduce((s,x)=>s+x.t.true_unbilled,0),fa:r.reduce((s,x)=>s+x.t.false_alarms,0),reviewed:r.reduce((s,x)=>s+x.t.reviewed,0)}};
+  table('cost-tab',['Method','Shifts checked (all test businesses)','Unbilled caught','False alarms','Hours checking / year','Checking cost / year','Revenue lost / year','Total / year'],
+   rows.map(r=>{const q=tot(r.k);return [r.n,n0(q.reviewed),`${n0(q.caught)} of ${n0(q.truth)}`,n0(q.fa),q.hours.toFixed(1),money(r.review),money(r.lost),money(r.review+r.lost)]}));
+  $('cost-tab').insertAdjacentHTML('afterbegin',`<caption>Per business, averaged over ${bids.length} held-out businesses with rosters (${bids.join(', ')}); counts are totals across them.</caption>`)}
+ $('calc').addEventListener('input',e=>{const i=e.target.closest('input');if(!i)return;const k=i.id.slice(2),v=parseFloat(i.value);if(!isFinite(v)||v<0)return;A[k]=fromUI(k,k==='unrecovered_share'?Math.min(v,100):v);drawSavings()});
+ $('calc-reset').onclick=()=>{A=Object.assign({},CO.assumptions);FIELDS.forEach(f=>$('a-'+f[0]).value=toUI(f[0],A[f[0]]));drawSavings();say('Assumptions reset to sourced values.')};
+
+ function drawAll(){drawLC();drawCC();drawNZ();drawRel();drawSavings()}
+ drawAll();addEventListener('resize',drawAll);
+ learningPage.redraw=drawAll;
+})();
+
+</script>
+</body>
+</html>
