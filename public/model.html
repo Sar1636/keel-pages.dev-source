@@ -128,6 +128,12 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 footer{padding:20px 0 40px;font-size:14px;color:var(--muted)}
 /* header actions, auth, palette, tour, lock, workflow */
+.learnbtn .short{display:none}
+@media(max-width:760px){.learnbtn .full{display:none}.learnbtn .short{display:inline}.themebtn .lbltxt{display:none}}
+@media(max-width:560px){.kbar .in{flex-wrap:wrap;row-gap:6px}.kbar .brandbox{flex:1 1 100%}.hdr{margin-left:0;flex:1 1 auto;justify-content:flex-start}
+ html{scroll-padding-top:128px}[id^="m-"],#learning,#savings{scroll-margin-top:128px}
+ .hdr .themebtn{display:none}.hdr{justify-content:flex-end}}
+.phone-only{display:none}@media(max-width:560px){.phone-only{display:block}}
 .intro{margin:16px 0 4px}.intro .lead{margin:0 0 8px;max-width:80ch}
 .chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
 .chips li{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;font-size:14px}
@@ -215,7 +221,7 @@ ol.steps{padding-left:22px;margin:0}ol.steps li{margin:8px 0}
 .pagehead{padding:18px 0 4px}.pagehead h1{margin:6px 0 8px}
 .toc{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 [id^="m-"]{scroll-margin-top:84px}#learning,#savings{scroll-margin-top:76px}
-@media(max-width:560px){.hdr .hide-sm{display:none}}
+@media(max-width:640px){.hdr .hide-sm{display:none}.themebtn .lbltxt{display:none}}
 </style>
 </head>
 <body>
@@ -223,7 +229,7 @@ ol.steps{padding-left:22px;margin:0}ol.steps li{margin:8px 0}
 <header class="kbar"><div class="in">
  <div class="brandbox"><a class="brand" href="./">KEEL</a><span class="ctx">Learning and savings</span><span class="sim" id="simtag">SIMULATED DATA</span></div>
  <div class="hdr" style="margin-left:auto"><button class="btn themebtn" type="button" id="themebtn"><span class="ti" aria-hidden="true">◐</span><span class="lbltxt">System</span></button>
-  <a class="btn hide-sm" href="./">← Dashboard</a></div>
+  <a class="btn" href="./"><span aria-hidden="true">←</span>&nbsp;Dashboard</a><!--AUTH_BTNS--><a class="btn hide-sm" href="./?auth=login">Sign in</a><a class="btn primary" href="./?auth=register">Sign up free</a><!--/AUTH_BTNS--></div>
  <details class="menu" id="menu"><summary><span class="ic" aria-hidden="true">&#9776;</span> Menu</summary>
   <nav class="panel" aria-label="Main menu">
    <div class="grp" id="g-learn">How the model learns</div>
@@ -247,7 +253,8 @@ ol.steps{padding-left:22px;margin:0}ol.steps li{margin:8px 0}
    <div class="grp" id="g-share">View and share</div>
    <ul class="pages" aria-labelledby="g-share">
     <li><button class="item" type="button" data-act="copy">Copy link to this page</button></li>
-    <li><button class="item" type="button" data-act="print">Print or save PDF</button></li></ul>
+    <li><button class="item" type="button" data-act="print">Print or save PDF</button></li>
+    <li class="phone-only"><button class="item" type="button" data-act="theme" data-keep-open>Change theme</button></li></ul>
    <!--KEEL_APP_MENU-->
    <p class="hint">Tip: press <kbd>M</kbd> to open this menu and <kbd>Esc</kbd> to close it.</p>
   </nav></details>
@@ -370,6 +377,7 @@ $('simtag').hidden=!D.simulated;
   const b=$('themebtn');b.querySelector('.ti').textContent=I[th];b.querySelector('.lbltxt').textContent=N[th];b.setAttribute('aria-label',`Theme: ${N[th]}. Change theme`)};
  $('themebtn').onclick=()=>{th=T[(T.indexOf(th)+1)%3];try{localStorage.setItem('keel-theme',th)}catch(e){}apply();say('Theme: '+N[th])};apply()})();
 $('menu').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;
+ if(b.dataset.act==='theme'){$('themebtn').click();return}
  if(b.dataset.act==='print')setTimeout(()=>window.print(),50);
  else{const u=location.href;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>say('Link copied.'),()=>prompt('Copy this link:',u))}});
 document.querySelectorAll('#menu a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{const t=document.querySelector(a.getAttribute('href'));if(t){t.setAttribute('tabindex','-1');setTimeout(()=>t.focus({preventScroll:true}),0)}}));
