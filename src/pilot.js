@@ -16,7 +16,7 @@ async function bump(kv, key, max) {
   return true;
 }
 
-async function sameSecret(a, b) {           // compare hashes so timing does not reveal the key
+export async function sameSecret(a, b) {           // compare hashes so timing does not reveal the key
   if (!a || !b) return false;
   return (await sha("k|" + a)) === (await sha("k|" + b));
 }

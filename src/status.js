@@ -1,5 +1,7 @@
 // System status: GitHub (status.yml) posts a signed summary every 6 hours; /status.html reads it.
-// POST /api/status needs X-Keel-Signature = HMAC-SHA256(DEMO_CALLBACK_SECRET, "status." + body). GET is public.
+// POST /api/status needs X-Keel-Signature = HMAC-SHA256(DEMO_CALLBACK_SECRET, "status." + body).
+// GET is admin only: header X-Keel-Admin = Worker secret PILOT_ADMIN_KEY (the admin page /admin.html sends it).
+import { sameSecret } from "./pilot.js";
 const HEADERS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const json = (o, s = 200) => new Response(typeof o === "string" ? o : JSON.stringify(o), { status: s, headers: HEADERS });
 const enc = new TextEncoder();
@@ -14,6 +16,7 @@ async function verify(secret, body, sig) {
 export async function handleStatus(request, env) {
   if (!env.DEMO) return json({ error: "not_configured" }, 503);
   if (request.method === "GET") {
+    if (!(await sameSecret(request.headers.get("X-Keel-Admin"), env.PILOT_ADMIN_KEY))) return json({ error: "unauthorised" }, 401);
     const v = await env.DEMO.get("status:latest");
     return v ? json(v) : json({ error: "no_status_yet" }, 404);
   }
