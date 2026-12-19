@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>System status - Keel</title><style>:root{color-scheme:light dark;--bg:#f7f6f2;--card:#fff;--ink:#16202a;--muted:#545d69;--line:#dcd9cf;--acc:#0e6b73;--accink:#fff;--bad:#b0372a;--ok:#2a7444}
+@media (prefers-color-scheme:dark){:root{--bg:#11161b;--card:#192028;--ink:#e7ebee;--muted:#a3adb8;--line:#2f3943;--acc:#5cc3cb;--accink:#0b1a1c;--bad:#f08573;--ok:#73c992}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header,main,footer{max-width:760px;margin:auto;padding:0 18px}header{display:flex;gap:16px;align-items:center;padding-top:18px;flex-wrap:wrap}
+header a.brand{font-weight:800;letter-spacing:.12em;color:var(--ink);text-decoration:none}nav a{color:var(--muted);margin-right:14px}
+a{color:var(--acc)}h1{font-size:30px;line-height:1.2;margin:28px 0 6px}h2{font-size:20px;margin:28px 0 6px}
+.muted{color:var(--muted)}.small{font-size:14px}.note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+footer{margin-top:40px;padding-bottom:40px;border-top:1px solid var(--line);padding-top:14px}footer a{margin-right:14px}
+label{display:block;font-weight:600;margin:14px 0 4px}input,select,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:400}.check input{width:auto;min-height:auto;margin-top:6px}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 20px;border:0;border-radius:10px;background:var(--acc);color:var(--accink);cursor:pointer;margin-top:18px}
+button[disabled]{opacity:.6}.hp{position:absolute;left:-9999px}.err{color:var(--bad)}.ok{color:var(--ok)}</style><header><a class="brand" href="/">KEEL</a><nav><a href="/">Home</a><a href="/model.html">Model</a><a href="/status.html">Status</a><a href="/pilot.html">Join the pilot</a></nav></header><main id="main"><h1>System status</h1>
+<p class="muted">Checked automatically every 6 hours from GitHub. The database is checked privately: only counts and
+pass or fail are shown here, never data. <span id="gen"></span></p>
+<div id="st"><p class="muted">Loading…</p></div>
+<style>.grid{display:grid;gap:10px}.row{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:7px;background:var(--muted)}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}
+.row b{display:block}.kpi{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.kpi div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:120px}
+.kpi strong{display:block;font-size:24px}</style>
+<script>
+(function(){var box=document.getElementById("st");
+function el(t,a,x){var e=document.createElement(t);for(var k in a||{})e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e}
+function when(s){if(!s)return"";var d=new Date(s);return isNaN(d)?s:d.toLocaleString("en-AU",{dateStyle:"medium",timeStyle:"short"})}
+function row(name,ok,detail,at){var r=el("div",{"class":"row"});r.appendChild(el("span",{"class":"dot "+(ok===true?"ok":ok===false?"bad":""),"aria-hidden":"true"}));
+ var t=el("div");t.appendChild(el("b",{},name+(ok===true?": working":ok===false?": problem":": not set up")));
+ t.appendChild(el("span",{"class":"muted small"},(detail||"")+(at?" · "+when(at):"")));r.appendChild(t);return r}
+function section(title,items){box.appendChild(el("h2",{},title));var g=el("div",{"class":"grid"});items.forEach(function(i){g.appendChild(i)});box.appendChild(g)}
+fetch("/api/status",{cache:"no-store"}).then(function(r){return r.ok?r.json():Promise.reject(r.status)}).then(function(s){
+ box.textContent="";document.getElementById("gen").textContent="Last checked "+when(s.generated)+".";
+ section("Website",s.website.map(function(w){return row(w.name,w.ok,w.detail)}));
+ var d=s.database||{};box.appendChild(el("h2",{},"Database (PostgreSQL, Sydney)"));box.appendChild(row("Database",d.ok,d.detail));
+ if(d.businesses!=null){var k=el("div",{"class":"kpi"});[["Businesses",d.businesses],["Synthetic",d.synthetic],["Scans",d.scans],["Encrypted reports",d.reports]].forEach(function(x){
+  var c=el("div");c.appendChild(el("strong",{},String(x[1])));c.appendChild(el("span",{"class":"muted small"},x[0]));k.appendChild(c)});box.appendChild(k);
+  if(d.last_scan)box.appendChild(el("p",{"class":"muted small"},"Latest scan saved "+when(d.last_scan)+". All businesses are synthetic until the pilot starts."))}
+ section("NDIS rules",[row("Support Catalogue",s.catalogue.ok,s.catalogue.detail,s.catalogue.at)]);
+ section("Scheduled jobs",s.jobs.map(function(j){return row(j.name,j.ok,j.detail,j.at)}));
+}).catch(function(e){box.textContent="";box.appendChild(el("p",{"class":"err"},e===404?"No status has been posted yet. It appears after the first status check runs.":"Could not load the status. Please try again."))})})();
+</script></main><footer class="small muted"><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/security.html">Security</a><a href="/pilot.html">Contact</a></footer></html>

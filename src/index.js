@@ -1,6 +1,7 @@
 // Keel edge (Cloudflare Workers, free plan).
 import { handleDemo } from "./demo.js";
 import { handlePilot } from "./pilot.js";
+import { handleStatus } from "./status.js";
 
 // Static pages come from ./public. Only public Keel API routes are proxied to Azure (Sydney);
 // admin routes and API docs are never exposed here. Nothing is cached at the edge. The only thing stored is the
@@ -23,6 +24,7 @@ export default {
     if (DENY.some((r) => r.test(url.pathname))) return new Response("Not found", { status: 404 });
     if (url.pathname.startsWith("/api/demo-scan")) return handleDemo(request, env, url);   // free live demo (src/demo.js)
     if (url.pathname.startsWith("/api/pilot")) return handlePilot(request, env, url);      // pilot sign-ups (src/pilot.js)
+    if (url.pathname === "/api/status") return handleStatus(request, env);                  // system status (src/status.js)
     const backendReady = Boolean(env.KEEL_API_ORIGIN && env.KEEL_EDGE_SECRET);
     // One page for the site: the dashboard is the home page. Old links lead there; once the back end is
     // connected, /dashboard opens the signed-in app instead.
