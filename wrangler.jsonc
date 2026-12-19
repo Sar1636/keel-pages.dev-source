@@ -10,9 +10,12 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/dashboard", "/dashboard.html", "/demo", "/demo/", "/index.html", "/v1/*", "/consent/*", "/health", "/app", "/app/*", "/auth/*", "/docs*", "/openapi.json", "/redoc*"]
+    "run_worker_first": ["/dashboard", "/dashboard.html", "/demo", "/demo/", "/index.html", "/v1/*", "/consent/*", "/health", "/api/*", "/app", "/app/*", "/auth/*", "/docs*", "/openapi.json", "/redoc*"]
   },
   // No request logging: report and consent traffic should not be retained at the edge.
-  "observability": { "enabled": false }
+  "observability": { "enabled": false },
+  // Live demo scan results (synthetic only, deleted after 1 hour). No id: Wrangler creates the namespace on first deploy.
+  "kv_namespaces": [{ "binding": "DEMO" }]
   // Secrets (set by CI from Azure Key Vault): KEEL_API_ORIGIN, KEEL_EDGE_SECRET
+  // Demo secrets (set by you in the dashboard, keel/docs/DEMO_SCAN.md): GITHUB_DISPATCH_TOKEN, DEMO_CALLBACK_SECRET
 }
