@@ -55,7 +55,7 @@ async function start(request, env, url) {
   if ((await count(env.DEMO, visitorKey, 0)) >= perVisitor) return json({ error: "visitor_limit" }, 429);
 
   const id = hex(crypto.getRandomValues(new Uint8Array(12)));
-  await env.DEMO.put(`scan:${id}`, JSON.stringify({ status: "queued", profile }), { expirationTtl: TTL });
+  await env.DEMO.put(`scan:${id}`, JSON.stringify({ status: "queued", profile, v: visitorKey }), { expirationTtl: TTL });
   const repo = env.DEMO_REPO || "Sar1636/keel-pages.dev";
   const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/demo-scan.yml/dispatches`, {
     method: "POST",
@@ -91,6 +91,11 @@ async function callback(request, env) {
   let payload;
   try { payload = JSON.parse(text); } catch { return json({ error: "bad_request" }, 400); }
   const out = payload.status === "done" ? { status: "done", result: payload.result } : { status: "failed" };
+  if (out.status === "failed") {                              // a failed scan does not count towards the visitor's limit
+    const v = JSON.parse(known).v;
+    const n = v ? parseInt((await env.DEMO.get(v)) || "0", 10) : 0;
+    if (n > 0) await env.DEMO.put(v, String(n - 1), { expirationTtl: 172800 });
+  }
   await env.DEMO.put(`scan:${id}`, JSON.stringify(out), { expirationTtl: TTL });
   return json({ ok: true });
 }
