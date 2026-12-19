@@ -105,7 +105,11 @@
     fetch("/api/demo-scan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: profile }) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (x) {
-        if (!x.ok) { reset(); say(MESSAGES[x.d.error] || "Could not start a scan. Please try again later.", true); return; }
+        if (!x.ok) {
+          reset();
+          var extra = x.d.missing ? " (missing: " + x.d.missing.join(", ") + ")" : x.d.github_status ? " (GitHub said " + x.d.github_status + ")" : "";
+          say((MESSAGES[x.d.error] || "Could not start a scan. Please try again later.") + extra, true); return;
+        }
         say("Scan queued. Waiting for a GitHub machine…"); poll(x.d.scan_id, Date.now());
       })
       .catch(function () { reset(); say("Could not reach the server. Please try again.", true); });

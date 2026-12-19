@@ -70,7 +70,8 @@ async function start(request, env, url) {
   });
   if (!res.ok) {
     await env.DEMO.delete(`scan:${id}`);
-    return json({ error: "could_not_start" }, 502);          // details are never passed to the browser
+    // only GitHub's status code is passed on (401 = token wrong or expired, 403/404 = token lacks Actions access to the repo)
+    return json({ error: "could_not_start", github_status: res.status }, 502);
   }
   await count(env.DEMO, `d:${day}`, 1, 172800);
   await count(env.DEMO, visitorKey, 1, 172800);
@@ -101,7 +102,9 @@ async function status(env, id) {
 }
 
 export async function handleDemo(request, env, url) {
-  if (!env.DEMO || !env.GITHUB_DISPATCH_TOKEN || !env.DEMO_CALLBACK_SECRET) return json({ error: "demo_not_configured" }, 503);
+  const missing = [["DEMO", env.DEMO], ["GITHUB_DISPATCH_TOKEN", env.GITHUB_DISPATCH_TOKEN], ["DEMO_CALLBACK_SECRET", env.DEMO_CALLBACK_SECRET]]
+    .filter(([, v]) => !v).map(([k]) => k);                        // names only, never values
+  if (missing.length) return json({ error: "demo_not_configured", missing }, 503);
   const p = url.pathname.replace(/\/+$/, "");
   if (p === "/api/demo-scan" && request.method === "POST") return start(request, env, url);
   if (p === "/api/demo-scan/callback" && request.method === "POST") return callback(request, env);
