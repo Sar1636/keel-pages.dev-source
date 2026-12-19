@@ -48,6 +48,14 @@
   sec.appendChild(card);
   main.insertBefore(sec, main.firstChild);
 
+  // links to the trust pages and the pilot form, at the end of the page
+  var foot = el("p", { "class": "muted small", style: "margin:32px 0 8px" });
+  [["Join the pilot", "/pilot.html"], ["Privacy", "/privacy.html"], ["Terms", "/terms.html"], ["Security", "/security.html"]].forEach(function (l, i) {
+    if (i) foot.appendChild(document.createTextNode(" · "));
+    foot.appendChild(el("a", { href: l[1] }, l[0]));
+  });
+  main.appendChild(foot);
+
   function say(text, isErr) { status.textContent = text; status.className = (isErr ? "err " : "muted ") + "small"; }
   function reset() { clearInterval(timer); run.disabled = false; }
 

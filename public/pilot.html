@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Join the pilot - Keel</title><style>:root{color-scheme:light dark;--bg:#f7f6f2;--card:#fff;--ink:#16202a;--muted:#545d69;--line:#dcd9cf;--acc:#0e6b73;--accink:#fff;--bad:#b0372a;--ok:#2a7444}
+@media (prefers-color-scheme:dark){:root{--bg:#11161b;--card:#192028;--ink:#e7ebee;--muted:#a3adb8;--line:#2f3943;--acc:#5cc3cb;--accink:#0b1a1c;--bad:#f08573;--ok:#73c992}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header,main,footer{max-width:760px;margin:auto;padding:0 18px}header{display:flex;gap:16px;align-items:center;padding-top:18px;flex-wrap:wrap}
+header a.brand{font-weight:800;letter-spacing:.12em;color:var(--ink);text-decoration:none}nav a{color:var(--muted);margin-right:14px}
+a{color:var(--acc)}h1{font-size:30px;line-height:1.2;margin:28px 0 6px}h2{font-size:20px;margin:28px 0 6px}
+.muted{color:var(--muted)}.small{font-size:14px}.note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+footer{margin-top:40px;padding-bottom:40px;border-top:1px solid var(--line);padding-top:14px}footer a{margin-right:14px}
+label{display:block;font-weight:600;margin:14px 0 4px}input,select,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:400}.check input{width:auto;min-height:auto;margin-top:6px}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 20px;border:0;border-radius:10px;background:var(--acc);color:var(--accink);cursor:pointer;margin-top:18px}
+button[disabled]{opacity:.6}.hp{position:absolute;left:-9999px}.err{color:var(--bad)}.ok{color:var(--ok)}</style><header><a class="brand" href="/">KEEL</a><nav><a href="/">Home</a><a href="/model.html">Model</a><a href="/pilot.html">Join the pilot</a></nav></header><main id="main"><h1>Join the Keel pilot</h1>
+<p>Keel is looking for small NDIS and allied health providers in Australia for a <b>30-minute interview</b> about billing and claiming,
+and for a small number of <b>free pilot scans</b>. You can also use this form to contact us.</p>
+<form id="pf" novalidate>
+<label for="name">Your name</label><input id="name" name="name" autocomplete="name" required maxlength="100">
+<label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="200">
+<label for="org">Organisation</label><input id="org" name="org" autocomplete="organization" maxlength="150">
+<label for="kind">Type of provider</label><select id="kind" name="kind">
+<option value="">Choose one</option><option>NDIS provider</option><option>Allied health</option><option>Plan manager</option>
+<option>Bookkeeper or BAS agent</option><option>Other</option></select>
+<label for="size">Number of staff</label><select id="size" name="size"><option value="">Choose one</option>
+<option>Just me</option><option>2 to 10</option><option>11 to 50</option><option>More than 50</option></select>
+<label for="interest">I am interested in</label><select id="interest" name="interest">
+<option>A 30-minute interview</option><option>A free pilot scan</option><option>Both</option><option>Just a question</option><option>Security issue</option></select>
+<label for="msg">Anything else (optional)</label><textarea id="msg" name="msg" rows="4" maxlength="1500"></textarea>
+<div class="hp" aria-hidden="true"><label for="website">Leave empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+<label class="check"><input type="checkbox" id="agree" name="agree" required> <span>I agree that Keel may store these details and contact me
+about the pilot, as described in the <a href="/privacy.html">privacy page</a>.</span></label>
+<button type="submit" id="send">Send</button><p id="pmsg" role="status" aria-live="polite"></p></form>
+<script>
+(function(){var f=document.getElementById("pf"),b=document.getElementById("send"),m=document.getElementById("pmsg");
+function say(t,c){m.textContent=t;m.className=c}
+f.addEventListener("submit",function(e){e.preventDefault();
+ var d={};Array.prototype.forEach.call(f.elements,function(x){if(x.name)d[x.name]=x.type==="checkbox"?x.checked:x.value.trim()});
+ if(!d.name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)){say("Please enter your name and a valid email.","err");return}
+ if(!d.agree){say("Please tick the box so we can store your details.","err");return}
+ b.disabled=true;say("Sending…","muted");
+ fetch("/api/pilot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)})
+ .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+ .then(function(x){if(x.ok){f.reset();say("Thank you. We will be in touch within a few days.","ok")}
+  else{b.disabled=false;say(x.j.error==="limit"?"Too many messages today. Please try again tomorrow.":x.j.error==="not_configured"?"The form is not switched on yet. Please try again later.":"Please check your details and try again.","err")}})
+ .catch(function(){b.disabled=false;say("Could not send. Please try again.","err")})})})();
+</script></main><footer class="small muted"><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/security.html">Security</a><a href="/pilot.html">Contact</a></footer></html>
