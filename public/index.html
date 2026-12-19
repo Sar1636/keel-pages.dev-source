@@ -215,6 +215,7 @@ tr.done>td{opacity:.62}
     <li><button class="item" type="button" data-act="print">Print or save PDF</button></li>
     <li><button class="item" type="button" data-act="keys" aria-haspopup="dialog">Keyboard shortcuts</button></li>
     <li class="phone-only"><button class="item" type="button" data-act="theme" data-keep-open>Change theme</button></li>
+    <li class="phone-only"><a class="item" href="/admin.html">🔒 Admin</a></li>
     <li><button class="item" type="button" data-act="tour">Take the tour</button></li></ul>
    <div id="viewsbox"></div>
    <!--KEEL_APP_MENU-->
@@ -840,7 +841,7 @@ $('r-pw').addEventListener('input',pwChecks);$('r-pw2').addEventListener('input'
 // ---- header actions
 function renderHeader(){
  const themeBtn=`<button class="btn themebtn" type="button" id="themebtn"><span class="ti" aria-hidden="true">◐</span><span class="lbltxt">System</span></button>`;
- const learnBtn=`<a class="btn learnbtn" href="model.html"><span class="full">Learning &amp; savings</span><span class="short" aria-hidden="true">Learning</span></a>`;
+ const learnBtn=`<a class="btn learnbtn" href="model.html"><span class="full">Learning &amp; savings</span><span class="short" aria-hidden="true">Learning</span></a>`+`<a class="btn adminbtn hide-sm" href="/admin.html" title="Admin: system status and pilot sign-ups (admin key needed)"><span aria-hidden="true">🔒</span> Admin</a>`;
  $('hdr').innerHTML=themeBtn+learnBtn+(PREVIEW?`<button class="btn hide-sm" type="button" data-auth="login">Sign in</button><button class="btn primary" type="button" data-auth="register">Sign up free</button>`:
   `<button class="btn searchbtn" type="button" id="searchbtn" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><span aria-hidden="true">⌕</span><span class="lbltxt">Search</span><kbd>Ctrl K</kbd></button>`+
   (SESSION?`<span class="who-chip" title="Signed in as ${esc(SESSION.email)}">${esc(SESSION.name||SESSION.email)}</span>`:''));
