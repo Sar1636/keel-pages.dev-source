@@ -37,6 +37,7 @@
     var b = el("button", { type: "button", "aria-pressed": String(p[0] === profile) }, p[1]);
     b.addEventListener("click", function () {
       profile = p[0];
+      if (!run.disabled) { status.textContent = ""; out.textContent = ""; }   // a new choice starts clean
       Array.prototype.forEach.call(group.children, function (c) { c.setAttribute("aria-pressed", String(c === b)); });
     });
     group.appendChild(b);

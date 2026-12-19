@@ -912,6 +912,6 @@ if(PREVIEW){setupPreview();$('intro').hidden=false;const t=document.querySelecto
 render();
 loadWS().then(()=>{renderViews();if(!PREVIEW){findings();if((SESSION||DEMO)&&!WS.tour_done&&!/[?&]notour/.test(location.search))setTimeout(startTour,400)}});
 </script>
-<script src="/demo-scan.js" defer></script>
+<script src="/demo-scan.js?v=3" defer></script>
 </body>
 </html>
