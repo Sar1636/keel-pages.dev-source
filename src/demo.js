@@ -60,7 +60,7 @@ async function start(request, env, url) {
   const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/demo-scan.yml/dispatches`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${env.GITHUB_DISPATCH_TOKEN}`,
+      Authorization: `Bearer ${String(env.GITHUB_DISPATCH_TOKEN).trim()}`,
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
       "User-Agent": "keel-demo-worker",
@@ -83,7 +83,7 @@ async function callback(request, env) {
   if (!ID.test(id)) return json({ error: "bad_request" }, 400);
   const text = await request.text();
   if (text.length > 65536) return json({ error: "too_large" }, 413);
-  if (!(await verify(env.DEMO_CALLBACK_SECRET, id, text, request.headers.get("X-Keel-Signature")))) {
+  if (!(await verify(String(env.DEMO_CALLBACK_SECRET).trim(), id, text, request.headers.get("X-Keel-Signature")))) {
     return json({ error: "bad_signature" }, 401);
   }
   const known = await env.DEMO.get(`scan:${id}`);
