@@ -6,6 +6,8 @@
   "main": "src/index.js",
   "compatibility_date": "2025-06-01",
   "workers_dev": true,
+  // keep variables set in the dashboard when this file is deployed (otherwise each deploy removes them)
+  "keep_vars": true,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
