@@ -23,7 +23,17 @@
     "#live-demo .opts button[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:700}" +
     "#live-demo .go{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--acc);color:var(--accink);cursor:pointer}" +
     "#live-demo .go[disabled]{opacity:.55;cursor:default}#live-demo ul{padding-left:20px;margin:8px 0}#live-demo li{margin:6px 0}" +
-    "#live-demo .big{font-size:26px;font-weight:700;margin:6px 0}#live-demo .err{color:var(--bad)}");
+    "#live-demo .big{font-size:26px;font-weight:700;margin:6px 0}#live-demo .err{color:var(--bad)}" +
+    "#live-demo details.fnd{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--card)}" +
+    "#live-demo details.fnd>summary{cursor:pointer;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;min-height:44px}" +
+    "#live-demo .ft{flex:1 1 320px}#live-demo .fv{font-weight:700}#live-demo .fb{padding:0 12px 12px}" +
+    "#live-demo .cbadge{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid currentColor}" +
+    "#live-demo .c-high{color:var(--ok)}#live-demo .c-medium{color:var(--warn,#9a6700)}#live-demo .c-low{color:var(--bad)}" +
+    "#live-demo .fixlist{padding-left:22px}#live-demo .fixlist li{margin:8px 0}#live-demo .fixlist input{width:20px;height:20px;margin-right:8px;vertical-align:middle}" +
+    "#live-demo .fixlist .isdone{text-decoration:line-through;color:var(--muted)}" +
+    "#live-demo :focus-visible{outline:3px solid var(--acc);outline-offset:2px}" +
+    "@media (forced-colors:active){#live-demo .cbadge{border:2px solid CanvasText}#live-demo details.fnd{border:1px solid CanvasText}}" +
+    "@media print{body.print-live>*:not(main){display:none!important}body.print-live main>*:not(#live-demo){display:none!important}body.print-live .noprint,body.print-live .opts,body.print-live .go,body.print-live #live-demo .card>p:first-child{display:none!important}}");
   document.head.appendChild(style);
 
   var sec = el("section", { id: "live-demo", "aria-labelledby": "h-live" });
@@ -67,24 +77,157 @@
     could_not_start: "Could not start a scan just now. Please try again in a minute."
   };
 
+  // ---- saved choices (this browser only; nothing is sent anywhere) ----
+  var KEY = "keel-demo-choices-v1";
+  function loadChoices() { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function saveChoices(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { /* storage blocked: choices last until reload */ } }
+  var choices = loadChoices(), current = null;
+  function cKey(f) { return current.profile + ":" + f.type; }
+  function getC(f) { return choices[cKey(f)] || {}; }
+  function setC(f, k, v) { var c = getC(f); if (v) c[k] = v; else delete c[k]; choices[cKey(f)] = c; saveChoices(choices); }
+
+  function csvCell(v) {
+    var t = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;                       // stop spreadsheets running a cell as a formula
+    return '"' + t.replace(/"/g, '""') + '"';
+  }
+  function exportCsv() {
+    var rows = [["profile", "finding", "records", "revenue_at_risk_low_aud", "revenue_at_risk_high_aud", "confidence", "method",
+                 "standard", "your_review", "fix_status"]];
+    current.findings.forEach(function (f) {
+      var c = getC(f);
+      rows.push([current.label, f.text, f.records, f.low, f.high, f.confidence_label, f.method, f.standard || "", c.review || "", c.done ? "done" : "to do"]);
+    });
+    var blob = new Blob([rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n")], { type: "text/csv" });
+    var a = el("a", { href: URL.createObjectURL(blob), download: "keel-demo-" + current.profile + ".csv" });
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function printReport() {
+    document.body.classList.add("print-live");
+    document.querySelectorAll("#live-demo details").forEach(function (d) { d.setAttribute("data-was", d.open ? "1" : "0"); d.open = true; });
+    window.print();
+    document.querySelectorAll("#live-demo details").forEach(function (d) { d.open = d.getAttribute("data-was") === "1"; });
+    document.body.classList.remove("print-live");
+  }
+
+  function badge(f) {
+    var t = f.confidence_label + " confidence" + (f.method === "model" && f.confidence != null ? " (" + Math.round(f.confidence * 100) + "%)" : f.method === "rule" ? " (rule check)" : "");
+    return el("span", { "class": "cbadge c-" + f.confidence_label.toLowerCase() }, t);
+  }
+  function row(label, value) {
+    var p = el("p", { "class": "small", style: "margin:4px 0" });
+    p.appendChild(el("b", {}, label + ": ")); p.appendChild(document.createTextNode(value));
+    return p;
+  }
+
+  function findingBox(f) {
+    var d = el("details", { "class": "fnd" });
+    var sum = el("summary", {});
+    sum.appendChild(el("span", { "class": "ft" }, f.text));
+    sum.appendChild(el("span", { "class": "fv" }, f.high ? range(f) : "no direct dollar impact"));
+    sum.appendChild(badge(f));
+    d.appendChild(sum);
+    var body = el("div", { "class": "fb" });
+    body.appendChild(el("h4", { style: "margin:8px 0 2px" }, "Evidence"));
+    body.appendChild(row("Records affected", String(f.records)));
+    if (f.samples && f.samples.length) body.appendChild(row("Example records (synthetic ids)", f.samples.join(", ")));
+    body.appendChild(row("How it was found", f.method === "rule"
+      ? "Rule check" + (f.check ? " (" + f.check + ")" : "") + (f.rule ? ": " + f.rule + "." : ".")
+      : "Statistical model" + (f.check ? " on the " + f.check + " check" : "") + (f.confidence != null ? ", calibrated confidence " + f.confidence.toFixed(2) : "") + "."));
+    if (f.standard) body.appendChild(row("Data-quality standard (ISO/IEC 25012)", f.standard));
+    if (f.basis) body.appendChild(row("How the dollar range is worked out", f.basis));
+    if (f.bas_agent) body.appendChild(row("Note", "Goes to your BAS agent or bookkeeper to review."));
+    if (f.steps && f.steps.length) {
+      body.appendChild(el("h4", { style: "margin:10px 0 2px" }, f.title || "How to fix it"));
+      var ol = el("ol", { "class": "small", style: "margin:4px 0;padding-left:20px" });
+      f.steps.forEach(function (x) { ol.appendChild(el("li", {}, x)); });
+      body.appendChild(ol);
+    }
+    var fb = el("div", { "class": "opts", role: "group", "aria-label": "Your review of this finding" });
+    [["correct", "This looks right"], ["not_an_issue", "Not an issue"]].forEach(function (o) {
+      var b = el("button", { type: "button", "aria-pressed": String(getC(f).review === o[0]) }, o[1]);
+      b.addEventListener("click", function () {
+        var on = getC(f).review !== o[0];
+        setC(f, "review", on ? o[0] : null);
+        Array.prototype.forEach.call(fb.children, function (c, i) { c.setAttribute("aria-pressed", String(on && [ "correct", "not_an_issue" ][i] === o[0])); });
+        renderActions();
+      });
+      fb.appendChild(b);
+    });
+    body.appendChild(fb);
+    d.appendChild(body);
+    return d;
+  }
+
+  var actions = el("div", { id: "live-actions" });
+  function renderActions() {
+    actions.textContent = "";
+    if (!current || !current.findings) return;
+    actions.appendChild(el("h3", {}, "Fix list"));
+    var list = current.findings.filter(function (f) { return getC(f).review !== "not_an_issue"; });
+    if (!list.length) { actions.appendChild(el("p", { "class": "muted small" }, "Every finding is marked as not an issue.")); return; }
+    var ol = el("ol", { "class": "fixlist" });
+    list.forEach(function (f) {
+      var li = el("li", {});
+      var id = "done-" + f.id, cb = el("input", { type: "checkbox", id: id });
+      cb.checked = !!getC(f).done;
+      cb.addEventListener("change", function () { setC(f, "done", cb.checked ? "1" : null); lab.className = cb.checked ? "isdone" : ""; });
+      var bits = [];
+      if (f.high) bits.push(range(f));
+      if (f.urgency) bits.push(f.urgency.toLowerCase());
+      if (f.effort_hours) bits.push("about " + f.effort_hours + " h");
+      var lab = el("label", { "for": id, "class": cb.checked ? "isdone" : "" }, (f.title || f.text.replace(/\s*\(value[^)]*\)\.?$/, "")) + (bits.length ? " (" + bits.join(", ") + ")" : ""));
+      li.appendChild(cb); li.appendChild(lab); ol.appendChild(li);
+    });
+    actions.appendChild(ol);
+  }
+
   function show(r) {
+    current = r;
     out.textContent = "";
     out.appendChild(el("div", { "class": "muted small" }, "Revenue at risk in " + r.label.toLowerCase() + " (synthetic provider, as of " + r.as_of + ")"));
     out.appendChild(el("div", { "class": "big" }, range(r.revenue_at_risk)));
     out.appendChild(el("p", { "class": "small" },
       "Cash delayed by late or missing invoices: " + range(r.cash_delay) + ". Value of fixing it over 12 months: " + range(r.value_of_fix_12m) + "."));
-    out.appendChild(el("h3", {}, "Top findings"));
-    var ul = el("ul");
-    r.top_blockers.forEach(function (b) {
-      var li = el("li", {}, b.text + " Revenue at risk " + range(b) + (b.confidence != null ? ", confidence " + Math.round(b.confidence * 100) + "%" : "") + ".");
-      ul.appendChild(li);
-    });
-    out.appendChild(ul);
     if (r.first_fix) out.appendChild(el("p", {}, "Fix this first: " + r.first_fix));
+    if (r.findings && r.findings.length) {
+      out.appendChild(el("h3", {}, "Findings (open one for the evidence)"));
+      r.findings.forEach(function (f) { out.appendChild(findingBox(f)); });
+      out.appendChild(actions); renderActions();
+      var tools = el("div", { "class": "opts noprint" });
+      var csv = el("button", { type: "button" }, "Download CSV"), pr = el("button", { type: "button" }, "Print or save as PDF");
+      csv.addEventListener("click", exportCsv); pr.addEventListener("click", printReport);
+      tools.appendChild(csv); tools.appendChild(pr); out.appendChild(tools);
+    } else {                                                   // an older result without the full list
+      out.appendChild(el("h3", {}, "Top findings"));
+      var ul = el("ul");
+      r.top_blockers.forEach(function (b) {
+        ul.appendChild(el("li", {}, b.text + " Revenue at risk " + range(b) + (b.confidence != null ? ", confidence " + Math.round(b.confidence * 100) + "%" : "") + "."));
+      });
+      out.appendChild(ul);
+    }
     if (r.unlock) out.appendChild(el("p", {}, r.unlock));
     out.appendChild(el("p", { "class": "muted small" },
       "Synthetic data, no customer data used. The scan itself took " + r.scan_seconds + " s on a fresh GitHub machine; the rest of the wait was starting that machine. " +
       "Amounts are ranges because recovery depends on what the NDIA accepts."));
+
+    var dc = el("details", { "class": "fnd noprint" });
+    dc.appendChild(el("summary", {}, "Your data and controls"));
+    var db = el("div", { "class": "fb" });
+    db.appendChild(el("p", { "class": "small" }, "This demo reads no accounts and stores nothing about you on our servers. The scan uses made-up books. Your choices above (reviews and ticked fixes) are kept only in this browser."));
+    db.appendChild(el("p", { "class": "small" }, "With a real account, Keel is read-only: it cannot change anything in Xero, and you can disconnect it at any time from Xero. When live accounts open, a disconnect-and-delete button will remove your scans and reports."));
+    var clr = el("button", { type: "button", "class": "go", style: "background:var(--card);color:var(--ink);border:1px solid var(--line)" }, "Clear my saved choices");
+    clr.addEventListener("click", function () {
+      choices = {}; try { localStorage.removeItem(KEY); } catch (e) {}
+      show(r); say("Your saved choices were cleared.");
+    });
+    db.appendChild(clr);
+    db.appendChild(el("p", { "class": "small" }, "More: "));
+    [["Privacy", "/privacy.html"], ["Security", "/security.html"], ["Terms", "/terms.html"]].forEach(function (l, i) {
+      if (i) db.lastChild.appendChild(document.createTextNode(" · "));
+      db.lastChild.appendChild(el("a", { href: l[1] }, l[0]));
+    });
+    dc.appendChild(db); out.appendChild(dc);
   }
 
   function poll(id, t0) {
