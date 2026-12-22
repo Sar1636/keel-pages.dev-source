@@ -67,6 +67,8 @@
   });
   main.appendChild(foot);
 
+  try { fetch("/api/demo-scan/warm", { cache: "no-store" }).catch(function () {}); } catch (e) { /* optional */ }   // wakes the hosted engine
+
   function say(text, isErr) { status.textContent = text; status.className = (isErr ? "err " : "muted ") + "small"; }
   function reset() { clearInterval(timer); run.disabled = false; }
 

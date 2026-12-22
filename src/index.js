@@ -19,10 +19,10 @@ const SECURITY_HEADERS = {
 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (DENY.some((r) => r.test(url.pathname))) return new Response("Not found", { status: 404 });
-    if (url.pathname.startsWith("/api/demo-scan")) return handleDemo(request, env, url);   // free live demo (src/demo.js)
+    if (url.pathname.startsWith("/api/demo-scan")) return handleDemo(request, env, url, ctx);   // free live demo (src/demo.js)
     if (url.pathname.startsWith("/api/pilot")) return handlePilot(request, env, url);      // pilot sign-ups (src/pilot.js)
     if (url.pathname === "/api/status") return handleStatus(request, env);                  // system status (src/status.js)
     const backendReady = Boolean(env.KEEL_API_ORIGIN && env.KEEL_EDGE_SECRET);

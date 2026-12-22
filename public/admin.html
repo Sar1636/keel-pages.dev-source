@@ -33,6 +33,7 @@ function section(title,items){box.appendChild(el("h2",{},title));var g=el("div",
 function render(s){
  box.textContent="";document.getElementById("gen").textContent="Last checked "+when(s.generated)+".";
  section("Website",s.website.map(function(w){return row(w.name,w.ok,w.detail)}));
+ var b=s.backend||{};box.appendChild(el("h2",{},"Hosted engine (synthetic data)"));box.appendChild(row("Keel API",b.ok===undefined?null:b.ok,b.detail));
  var d=s.database||{};box.appendChild(el("h2",{},"Database (PostgreSQL, Sydney)"));box.appendChild(row("Database",d.ok,d.detail));
  if(d.businesses!=null){var k=el("div",{"class":"kpi"});[["Businesses",d.businesses],["Synthetic",d.synthetic],["Scans",d.scans],["Encrypted reports",d.reports]].forEach(function(x){
   var c=el("div");c.appendChild(el("strong",{},String(x[1])));c.appendChild(el("span",{"class":"muted small"},x[0]));k.appendChild(c)});box.appendChild(k);
