@@ -190,6 +190,26 @@ tr.done>td{opacity:.62}
  body{background:#fff;color:#000}.card{border-color:#999;break-inside:avoid}section{break-inside:avoid-page}
  details:not(.menu){display:block}details:not(.menu)>*{display:block!important}a{color:#000}
 }
+/* clean header: large type, plain text links, underline on the current page, one wide search field (see keel header redesign) */
+.kbar{border-bottom:1px solid var(--line)}
+.kbar .in{max-width:1320px;padding:10px max(4vw,16px);gap:28px;justify-content:flex-start}
+.brandbox{gap:12px;flex:none}.who-chip{display:none!important}.brand{font-size:28px;font-weight:800;letter-spacing:.08em}
+.ctx{display:none}.sim{font-size:12px;padding:2px 8px}
+.topnav{display:flex;align-items:stretch;gap:6px;align-self:stretch}
+.topnav a{white-space:nowrap;display:inline-flex;align-items:center;padding:0 12px;font-size:19px;font-weight:600;color:var(--ink);text-decoration:none;border-bottom:3px solid transparent;min-height:56px}
+.topnav a:hover{color:var(--acc)}
+.topnav a[aria-current]{color:var(--acc);border-bottom-color:var(--acc)}
+.kbar .hdr{flex:1 1 auto;justify-content:flex-end;gap:14px;margin-left:auto}
+.kbar .hdr .themebtn,.kbar .hdr .adminbtn,.kbar .hdr .learnbtn{display:none}
+.kbar .hdr .btn:not(.primary):not(.searchbtn){border:0;background:none;font-size:18px;font-weight:600;padding:0 8px}
+.kbar .hdr .btn.primary{font-size:17px;padding:0 18px;border-radius:10px}
+.kbar .hdr .searchbtn{flex:0 1 300px;min-width:150px;justify-content:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:8px;font-size:17px;font-weight:400;color:var(--muted);padding:0 14px;gap:12px}
+.kbar .hdr .searchbtn kbd{margin-left:auto}
+.kbar .menu>summary{font-size:18px;font-weight:600;border:0;background:none;padding:0 8px}
+.menu .phone-only{display:list-item!important}
+@media(max-width:1180px){.topnav .opt{display:none}}
+@media(max-width:900px){.topnav a{font-size:17px;padding:0 8px}.kbar .in{gap:12px}}
+@media(max-width:620px){.topnav{display:none}.brand{font-size:24px}}
 </style>
 </head>
 <body>
@@ -200,8 +220,8 @@ tr.done>td{opacity:.62}
  </div></div>
 <header class="kbar"><div class="in">
  <div class="brandbox"><a class="brand" href="#main" data-home><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true" style="vertical-align:-8px;margin-right:8px"><defs><linearGradient id="kg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14948A"/><stop offset="1" stop-color="#0A4F4A"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#kg)"/><path d="M25 34 46 9 57 21Z" fill="#fff" fill-opacity=".16"/><path d="M25 34 49 17" stroke="#99D5CF" stroke-width="2.2" stroke-dasharray="1 4.2" stroke-linecap="round" fill="none" opacity="0"/><g fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 13v38"/><path d="M21 34 45 16"/><path d="M26 36c8 2 13 7 17 14"/></g><g fill="#fff"><circle cx="19" cy="13" r="4.4"/><circle cx="19" cy="51" r="4.4"/><circle cx="21" cy="34" r="4.4"/></g><circle cx="47" cy="14.5" r="5.6" fill="#99D5CF"/><circle cx="47" cy="14.5" r="2.3" fill="#0A4F4A"/><circle cx="45" cy="51" r="4.4" fill="#fff"/></svg>KEEL</a><span class="ctx">Readiness replay</span><span class="sim" id="simtag">SIMULATED DATA</span></div>
- <div class="hdr" id="hdr"></div>
- <a class="btn" style="white-space:nowrap;flex:none;margin-left:8px" href="/app/ask">Ask Keel</a><details class="menu" id="menu"><summary><span class="ic" aria-hidden="true">&#9776;</span> Menu</summary>
+ <nav class="topnav" aria-label="Main"><a href="/" aria-current="page">Dashboard</a><a href="/app/ask">Ask Keel</a><a href="/model">Learning &amp; savings</a></nav><div class="hdr" id="hdr"></div>
+ <details class="menu" id="menu"><summary><span class="ic" aria-hidden="true">&#9776;</span> Menu</summary>
   <nav class="panel" aria-label="Main menu">
    <div class="grp" id="g-page">On this page</div>
    <ul class="pages" aria-labelledby="g-page" id="secnav">
