@@ -464,6 +464,161 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
     }
   });
 })();
+</script>
+<script>/* Keel feed layout (dashboard pages): business tiles with a risk ring, a "Needs attention" column, and findings as cards on phones.
+   Reads the dashboard's own data and state (D, S, snap, render ...); if any of it is missing it does nothing. */
+(function () {
+  var css = document.createElement('style');
+  css.textContent =
+    /* business tiles */
+    '#biz{display:flex!important;flex-wrap:nowrap!important;gap:10px!important;overflow-x:auto!important;border:0!important;background:none!important;padding:4px 2px 8px!important;scroll-snap-type:x proximity;scrollbar-width:thin}' +
+    '#biz button{position:relative;flex:0 0 auto!important;width:104px;min-height:0!important;padding:10px 6px 9px!important;border:1px solid var(--line)!important;border-radius:14px!important;background:var(--card)!important;color:var(--ink)!important;' +
+      'display:flex!important;flex-direction:column;align-items:center;gap:3px;scroll-snap-align:start;font-weight:400}' +
+    '#biz button:hover{border-color:var(--muted)!important}' +
+    '#biz button[aria-pressed=true]{border-color:var(--acc)!important;box-shadow:0 0 0 2px var(--acc)}' +
+    '#biz .av{--rc:#667085;width:46px;height:46px;border-radius:50%;border:4px solid var(--rc);display:grid;place-items:center;font-weight:700;font-size:15px;background:var(--soft);color:var(--ink)}' +
+    '#biz .t-high{--rc:#d92d20}#biz .t-mid{--rc:#d97706}#biz .t-low{--rc:#0f766e}#biz .t-clear{--rc:#667085}' +
+    ':root[data-theme=dark] #biz .t-high{--rc:#f97066}:root[data-theme=dark] #biz .t-mid{--rc:#fdb022}:root[data-theme=dark] #biz .t-low{--rc:#2ed3b7}:root[data-theme=dark] #biz .t-clear{--rc:#98a2b3}' +
+    '#biz .bn{font-weight:700;font-size:14px}#biz .bv{font-size:12px;color:var(--muted);white-space:nowrap}' +
+    '#biz .adot{position:absolute;top:8px;right:12px;width:11px;height:11px;border-radius:50%;background:#d92d20;border:2px solid var(--card)}' +
+    '.controls .field.wide{grid-column:1 / -1;min-width:0}' +
+    '.tilekey{font-size:12px;color:var(--muted);margin:2px 0 0}' +
+    /* right-hand column */
+    'main#main{display:grid;grid-template-columns:minmax(0,1fr)}' +
+    'main#main>section{grid-column:1}' +
+    '.rail{display:flex;flex-direction:column;gap:12px;margin:0 0 8px}' +
+    '.rail .railh{font-size:17px;margin:0 0 -4px}' +
+    '.rcard{background:var(--card);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.12);padding:12px 14px}' +
+    '.rcard h3{margin:0 0 8px;font-size:15px}' +
+    '.rlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}' +
+    '.rlist li{display:flex;flex-direction:column;gap:4px;padding-bottom:10px;border-bottom:1px solid var(--line)}.rlist li:last-child{border:0;padding-bottom:0}' +
+    '.rlist .rtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rlist .rv{font-weight:700;font-variant-numeric:tabular-nums}' +
+    '.rlist .rt{font-size:13px;color:var(--muted);line-height:1.35}' +
+    '.rbtn{align-self:flex-start;min-height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}' +
+    '.rbtn:hover{border-color:var(--muted)}.rbtn.primary{background:var(--acc);border-color:var(--acc);color:#fff}' +
+    '.rstat{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0}.rstat b{font-variant-numeric:tabular-nums}' +
+    '.ralert{border-left:4px solid #d92d20}' +
+    '@media(min-width:1100px){main#main{grid-template-columns:minmax(0,1fr) 320px;column-gap:24px}' +
+      '.rail{grid-column:2;grid-row:1 / span 14;position:sticky;top:calc(var(--hdr-h,110px) + 12px);align-self:start;max-height:calc(100vh - var(--hdr-h,110px) - 24px);overflow:auto;margin:0}}' +
+    '@media print{.rail{display:none!important}}' +
+    /* findings as cards on phones */
+    '@media(max-width:640px){' +
+      '#findings .card.scroll{overflow:visible!important;background:none!important;box-shadow:none!important;padding:0!important}' +
+      '#ftab,#ftab tbody{display:block;width:100%}#ftab thead,#ftab caption{display:none}' +
+      '#ftab tbody tr:not(.detail){display:grid;grid-template-columns:1fr auto;gap:8px 12px;background:var(--card);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.12);padding:14px;margin:0 0 12px}' +
+      '#ftab tbody td{display:block;padding:0!important;border:0!important;text-align:left!important}' +
+      '#ftab tbody tr:not(.detail) td:nth-child(2){grid-column:1 / -1;order:1}' +
+      '#ftab tbody tr:not(.detail) td:nth-child(5){order:2;font-size:18px;font-weight:700}' +
+      '#ftab tbody tr:not(.detail) td:nth-child(6){order:3;justify-self:end}' +
+      '#ftab tbody tr:not(.detail) td:nth-child(3),#ftab tbody tr:not(.detail) td:nth-child(4){order:4;font-size:13px;color:var(--muted)}' +
+      '#ftab tbody tr:not(.detail) td:nth-child(3)::before{content:"Records: "}#ftab tbody tr:not(.detail) td:nth-child(4)::before{content:"Confidence: "}' +
+      '#ftab tbody tr:not(.detail) td:nth-child(1){order:5;grid-column:1 / -1}' +
+      '#ftab tbody tr:not(.detail) td:nth-child(1) .expand{width:100%;height:40px;border-radius:8px}' +
+      '#ftab tbody tr:not(.detail) td:nth-child(1) .expand::after{content:" Details";font-size:14px}' +
+      '#ftab tr.detail{display:block;background:var(--card);border-radius:12px;padding:12px 14px;margin:-6px 0 12px}#ftab tr.detail td:first-child{display:none}' +
+      '#ftab tbody tr:has(td[colspan="6"]){display:block}' +
+    '}';
+  document.head.appendChild(css);
+
+  function ready(f) { if (document.readyState !== 'loading') f(); else document.addEventListener('DOMContentLoaded', f); }
+  ready(function () { try { init(); } catch (e) { if (window.console) console.warn('keel feed', e); } });
+
+  function init() {
+    if (typeof D === 'undefined' || typeof S === 'undefined' || typeof snap !== 'function' || typeof render !== 'function') return;
+    var main = document.getElementById('main'), biz = document.getElementById('biz');
+    if (!main || !biz) return;
+    var rail = document.createElement('aside');
+    rail.className = 'rail'; rail.setAttribute('aria-label', 'Needs attention');
+    main.insertBefore(rail, main.firstChild);
+    var key = document.createElement('p'); key.className = 'tilekey';
+    key.textContent = 'The ring compares each business with the others this week: red is the most revenue at risk, grey is none. A red dot means a Pulse alert.';
+    biz.parentNode.appendChild(key); biz.parentNode.classList.add('wide');
+    var orig = window.render;
+    window.render = function () { var r = orig.apply(this, arguments); try { feed(); } catch (e) { if (window.console) console.warn('keel feed', e); } return r; };
+    feed();
+  }
+
+  var esc2 = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); };
+  function kmoney(v) { return v >= 1000 ? '$' + (v / 1000).toFixed(v >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : '$' + Math.round(v); }
+  var TIER = {high: 'most revenue at risk', mid: 'moderate revenue at risk', low: 'lower revenue at risk', clear: 'nothing at risk'};
+
+  function feed() { tiles(); railHtml(); }
+
+  function tiles() {
+    var biz = document.getElementById('biz'), hi = {}, mx = 0;
+    D.businesses.forEach(function (b) { var s = snap(b, S.w); hi[b] = s.k.risk[1]; if (hi[b] > mx) mx = hi[b]; });
+    Array.prototype.forEach.call(biz.children, function (btn) {
+      var b = btn.dataset.b, s = snap(b, S.w), v = hi[b], r = mx ? v / mx : 0;
+      var tier = v <= 0 ? 'clear' : r >= 0.6 ? 'high' : r >= 0.25 ? 'mid' : 'low', alert = s.a && s.a.length;
+      var html = '<span class="av t-' + tier + '" aria-hidden="true">' + esc2(b.replace(/^B0*/, '') || b) + '</span>' +
+        '<span class="bn" aria-hidden="true">' + esc2(b) + '</span>' +
+        '<span class="bv" aria-hidden="true">' + (v > 0 ? kmoney(s.k.risk[0]) + '–' + kmoney(v) : 'Nothing') + '</span>' +
+        (alert ? '<span class="adot" aria-hidden="true"></span>' : '') +
+        '<span class="sr">' + esc2(b) + ': ' + (v > 0 ? kmoney(s.k.risk[0]) + ' to ' + kmoney(v) + ' at risk, ' : '') + TIER[tier] + (alert ? ', Pulse alert this week' : '') + '</span>';
+      if (btn.dataset.sig !== html) { btn.innerHTML = html; btn.dataset.sig = html; }
+    });
+    var sel = biz.querySelector('button[aria-pressed=true]');
+    if (sel && biz.scrollWidth > biz.clientWidth) {
+      var l = sel.offsetLeft, w = sel.offsetWidth;
+      if (l < biz.scrollLeft || l + w > biz.scrollLeft + biz.clientWidth) biz.scrollLeft = Math.max(0, l - 12);
+    }
+  }
+
+  function railHtml() {
+    var rail = document.querySelector('.rail'); if (!rail) return;
+    var s = snap(), prev = S.w > 0 ? snap(S.b, S.w - 1) : null, h = '<h2 class="railh">Needs attention</h2>';
+    if (D.preview || (typeof PREVIEW !== 'undefined' && PREVIEW)) {
+      h += '<div class="rcard"><h3>This week</h3><div class="rstat"><span>Revenue at risk</span><b>' + esc2(range(s.k.risk)) + '</b></div>' +
+        '<p class="small muted" style="margin:6px 0 10px">A free account shows every finding, what to fix first and how much each is worth.</p>' +
+        '<button class="rbtn primary" type="button" data-act="signup">Create a free account</button></div>';
+    } else {
+      if (s.a && s.a.length) {
+        h += '<div class="rcard ralert"><h3>Pulse alert this week</h3><p class="small" style="margin:0 0 8px">' +
+          s.a.map(function (a) { return esc2((D.labels[a[0]] || a[0]) + ': ' + pct(a[1]) + ' (usual ' + pct(a[2]) + ')'); }).join('<br>') +
+          '</p><button class="rbtn" type="button" data-act="pulse">See the alert</button></div>';
+      }
+      var pc = prev ? Object.fromEntries(prev.f.map(function (f) { return [f[0], f[1]]; })) : {};
+      var rows = s.f.map(function (f) {
+        return {et: f[0], count: f[1], text: f[2], value: f[5] || 0, review: f[7] || 0,
+          isnew: !!prev && (!(f[0] in pc) || (f[1] >= pc[f[0]] * 1.1 && f[1] - pc[f[0]] >= 3))};
+      });
+      var top = rows.filter(function (r) { return r.value > 0; }).sort(function (a, b) { return b.value - a.value; }).slice(0, 3);
+      if (top.length) {
+        h += '<div class="rcard"><h3>Fix first</h3><ol class="rlist">' + top.map(function (r) {
+          var t = r.text.length > 96 ? r.text.slice(0, 93) + '…' : r.text;
+          return '<li><div class="rtop">' + priTag(r.value) + '<span class="rv">' + esc2(money(r.value)) + '</span></div><span class="rt">' + esc2(t) +
+            '</span><button class="rbtn" type="button" data-act="open" data-et="' + esc2(r.et) + '">Open</button></li>';
+        }).join('') + '</ol></div>';
+      }
+      var nNew = rows.filter(function (r) { return r.isnew; }).length, nRev = rows.reduce(function (a, r) { return a + r.review; }, 0);
+      h += '<div class="rcard"><h3>This week</h3>' +
+        '<div class="rstat"><span>New or growing</span><b>' + nNew + '</b></div>' +
+        '<div class="rstat"><span>Records to review</span><b>' + nRev + '</b></div>' +
+        '<div class="rstat"><span>For your BAS agent</span><b>' + esc2(money(s.k.bas)) + '</b></div></div>';
+    }
+    var al = D.businesses.filter(function (b) { var x = snap(b, S.w); return x.a && x.a.length; });
+    h += '<div class="rcard"><h3>Across your businesses</h3>' + (al.length ? '<ul class="rlist">' + al.map(function (b) {
+      var x = snap(b, S.w), a = x.a[0];
+      return '<li><div class="rtop"><b>' + esc2(b) + '</b><span class="small muted">' + esc2(D.labels[a[0]] || a[0]) + '</span></div>' +
+        (b === S.b ? '<span class="small muted">Showing now</span>' : '<button class="rbtn" type="button" data-act="biz" data-b="' + esc2(b) + '">View ' + esc2(b) + '</button>') + '</li>';
+    }).join('') + '</ul>' : '<p class="small muted" style="margin:0">No Pulse alerts this week.</p>') + '</div>';
+    if (rail.dataset.sig !== h) { rail.innerHTML = h; rail.dataset.sig = h; }
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('.rail [data-act]'); if (!t) return;
+    var act = t.dataset.act;
+    if (act === 'biz') { S.b = t.dataset.b; S.m = null; S.open.clear(); render(); window.scrollTo({top: 0, behavior: 'smooth'}); }
+    else if (act === 'pulse') { var p = document.getElementById('pulse'); if (p) p.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+    else if (act === 'signup') { if (typeof openAuth === 'function') openAuth('register', 'Every finding comes with a free account.'); }
+    else if (act === 'open') {
+      S.flt = 'all'; S.q = ''; var q = document.getElementById('q'), f = document.getElementById('flt'); if (q) q.value = ''; if (f) f.value = 'all';
+      S.open.add(t.dataset.et); if (typeof findings === 'function') findings();
+      var row = document.getElementById('d-' + t.dataset.et) || document.getElementById('findings');
+      row.scrollIntoView({behavior: 'smooth', block: 'center'});
+    }
+  });
+})();
 </script></head>
 <body>
 <a class="skip" href="#main">Skip to the dashboard</a>
