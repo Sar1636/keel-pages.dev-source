@@ -244,6 +244,19 @@ body{background:linear-gradient(160deg,var(--g1),var(--g2) 55%,var(--g3));backgr
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass:rgba(255,255,255,.96)}}
 @media (prefers-reduced-transparency:reduce){:root{--glass:var(--card)}.kbar,header,.menu .panel,#tour{-webkit-backdrop-filter:none;backdrop-filter:none}}
 
+/* compact density */
+section{padding:10px 0!important}
+.card{padding:10px 14px!important}
+.grid2{gap:12px!important}
+.controls{margin:8px 0!important;gap:8px 14px!important}
+h1{margin:2px 0 4px!important}
+h2{margin:0 0 6px!important}
+.topnav a{min-height:44px!important}
+.kpis{gap:8px!important;margin:4px 0!important}
+.kpi svg{height:22px!important;margin-top:2px!important}
+th,td{padding-top:6px!important;padding-bottom:6px!important}
+.hdr .btn,.seg button{min-height:38px!important}
+p{margin-top:0;margin-bottom:8px}
 /* tighter spacing and compact locked-features grid */
 section{padding:14px 0!important}
 h2{margin:0 0 8px!important}
