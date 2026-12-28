@@ -248,6 +248,17 @@ input,select,textarea,.kbar .hdr .searchbtn{background:rgba(255,255,255,.7)!impo
 .topnav a[aria-current]{color:#0f6b6b}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass:rgba(255,255,255,.94)}}
 @media (prefers-reduced-transparency:reduce){:root{--glass:rgba(255,255,255,.97)}.card,.kpi,.stat,.menu .panel,.kbar,header,.seg{-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* global dashboard practice: semantic priority chips (icon + label, never colour alone), tabular figures, visible focus */
+.tag.pri{font-weight:600;border-color:transparent}
+.tag.pri-critical{background:rgba(220,60,61,.14);color:#9b1c1d}
+.tag.pri-high{background:rgba(241,138,89,.22);color:#82340c}
+.tag.pri-medium{background:rgba(251,179,21,.24);color:#6b4a00}
+.tag.pri-low{background:var(--soft);color:var(--muted)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tag.pri-critical{background:rgba(220,60,61,.28);color:#ffb3b4}:root:not([data-theme=light]) .tag.pri-high{background:rgba(241,138,89,.26);color:#ffc6a6}:root:not([data-theme=light]) .tag.pri-medium{background:rgba(251,179,21,.24);color:#ffd873}}
+:root[data-theme=dark] .tag.pri-critical{background:rgba(220,60,61,.28);color:#ffb3b4}:root[data-theme=dark] .tag.pri-high{background:rgba(241,138,89,.26);color:#ffc6a6}:root[data-theme=dark] .tag.pri-medium{background:rgba(251,179,21,.24);color:#ffd873}
+td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -324,7 +335,7 @@ input,select,textarea,.kbar .hdr .searchbtn{background:rgba(255,255,255,.7)!impo
    <th scope="col" class="n" aria-sort="none"><button class="sort" data-k="conf">Confidence</button></th>
    <th scope="col" class="n" aria-sort="descending"><button class="sort" data-k="value">At stake (AUD)</button></th>
    <th scope="col" class="wf">Your status</th></tr></thead><tbody></tbody></table></div>
-  <p class="small muted">A red edge marks findings that are new or at least 10% bigger than last week. "Rule" means a deterministic check; numbers are calibrated probabilities from the model. Open a row for its trend, standard tag and fix steps. Your status and notes are saved to your account.</p>
+  <p class="small muted">Priority comes from dollars at stake (top of the range): Critical $10,000 or more, High $3,000 or more, Medium under $3,000, Low none. A red edge marks findings that are new or at least 10% bigger than last week. "Rule" means a deterministic check; numbers are calibrated probabilities from the model. Open a row for its trend, standard tag and fix steps. Your status and notes are saved to your account.</p>
  </section>
 
  <section id="pulse" aria-labelledby="h-pulse">
@@ -654,6 +665,7 @@ function render(){
  say(`${S.b}, week of ${human(D.weeks[S.w])}: ${s.n??s.f.length} findings, ${range(s.k.risk)} at risk${s.a.length?', '+s.a.length+' Pulse alert':''}.`);
 }
 
+function priTag(v){const p=v>=10000?['critical','&#9650; Critical']:v>=3000?['high','&#9670; High']:v>0?['medium','&#9679; Medium']:['low','&#9675; Low'];return `<span class="tag pri pri-${p[0]}">${p[1]}</span>`}
 function findings(){
  if(PREVIEW)return previewFindings();
  const s=snap(),prev=S.w>0?snap(S.b,S.w-1):null,pc=prev?Object.fromEntries(prev.f.map(f=>[f[0],f[1]])):{};
@@ -670,7 +682,7 @@ function findings(){
  $('fcap').textContent=`${rows.length} of ${s.f.length} findings shown for ${S.b}, week of ${human(D.weeks[S.w])}.`+(nd?` You have marked ${nd} resolved or not an issue.`:'');
  $('ftab').tBodies[0].innerHTML=rows.map(r=>{const open=S.open.has(r.et),pb=D.playbooks[r.et];
   return `<tr class="${r.isnew?'new':''} ${DONE.has(r.st.s)?'done':''}"><td><button class="expand" type="button" aria-expanded="${open}" aria-controls="d-${r.et}" data-et="${r.et}" aria-label="Details for ${esc(LABEL(r.et))}">${open?'−':'+'}</button></td>
-  <td>${esc(r.text)}<br><span class="tag">${esc(r.iso)}</span>${r.model?'<span class="tag model">model</span>':''}${r.bas?'<span class="tag bas">BAS agent</span>':''}${r.review?`<span class="tag rev">${r.review} to review</span>`:''}${r.isnew?'<span class="sr"> (new or growing)</span>':''}</td>
+  <td>${esc(r.text)}<br>${priTag(r.value)}<span class="tag">${esc(r.iso)}</span>${r.model?'<span class="tag model">model</span>':''}${r.bas?'<span class="tag bas">BAS agent</span>':''}${r.review?`<span class="tag rev">${r.review} to review</span>`:''}${r.isnew?'<span class="sr"> (new or growing)</span>':''}</td>
   <td class="n">${NUM.format(r.count)}</td><td class="n">${r.model?(r.conf>=0.85?'High':r.conf>=0.6?'Medium':'Low')+' '+r.conf.toFixed(2):'High (rule)'}</td><td class="n">${r.value?money(r.value):'–'}</td><td>${statusSelect(r.et,r.st)}</td></tr>`+
   (open?`<tr class="detail" id="d-${r.et}"><td></td><td colspan="5"><div class="grid2" style="gap:14px"><div><b>Trend (records per week to date)</b>${spark(trend(r.et),'Weekly records for '+LABEL(r.et))}
    <p class="small" style="margin:6px 0 0">Check: <code>${esc(r.et)}</code> · ISO/IEC 25012: ${esc(r.iso)} · ${r.model?'calibrated model confidence '+r.conf.toFixed(2):'deterministic rule'}${r.bas?' · goes to your BAS agent':''}</p></div>

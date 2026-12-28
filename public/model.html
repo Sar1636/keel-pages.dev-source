@@ -282,6 +282,17 @@ input,select,textarea,.kbar .hdr .searchbtn{background:rgba(255,255,255,.7)!impo
 .topnav a[aria-current]{color:#0f6b6b}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass:rgba(255,255,255,.94)}}
 @media (prefers-reduced-transparency:reduce){:root{--glass:rgba(255,255,255,.97)}.card,.kpi,.stat,.menu .panel,.kbar,header,.seg{-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* global dashboard practice: semantic priority chips (icon + label, never colour alone), tabular figures, visible focus */
+.tag.pri{font-weight:600;border-color:transparent}
+.tag.pri-critical{background:rgba(220,60,61,.14);color:#9b1c1d}
+.tag.pri-high{background:rgba(241,138,89,.22);color:#82340c}
+.tag.pri-medium{background:rgba(251,179,21,.24);color:#6b4a00}
+.tag.pri-low{background:var(--soft);color:var(--muted)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tag.pri-critical{background:rgba(220,60,61,.28);color:#ffb3b4}:root:not([data-theme=light]) .tag.pri-high{background:rgba(241,138,89,.26);color:#ffc6a6}:root:not([data-theme=light]) .tag.pri-medium{background:rgba(251,179,21,.24);color:#ffd873}}
+:root[data-theme=dark] .tag.pri-critical{background:rgba(220,60,61,.28);color:#ffb3b4}:root[data-theme=dark] .tag.pri-high{background:rgba(241,138,89,.26);color:#ffc6a6}:root[data-theme=dark] .tag.pri-medium{background:rgba(251,179,21,.24);color:#ffd873}
+td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 </style>
 </head>
 <body>
