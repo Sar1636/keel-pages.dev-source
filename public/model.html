@@ -277,6 +277,10 @@ body{background:linear-gradient(160deg,var(--g1),var(--g2) 55%,var(--g3));backgr
 .card,.kpi,.stat{background:var(--card)!important}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass:rgba(255,255,255,.96)}}
 @media (prefers-reduced-transparency:reduce){:root{--glass:var(--card)}.kbar,header,.menu .panel,#tour{-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* tighter spacing */
+section{padding:14px 0!important}
+h2{margin:0 0 8px!important}
 /* global dashboard practice: semantic priority chips (icon + label, never colour alone), tabular figures, visible focus */
 .tag.pri{font-weight:600;border-color:transparent}
 .tag.pri-critical{background:rgba(220,60,61,.14);color:#9b1c1d}

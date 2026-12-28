@@ -243,6 +243,16 @@ body{background:linear-gradient(160deg,var(--g1),var(--g2) 55%,var(--g3));backgr
 .card,.kpi,.stat{background:var(--card)!important}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass:rgba(255,255,255,.96)}}
 @media (prefers-reduced-transparency:reduce){:root{--glass:var(--card)}.kbar,header,.menu .panel,#tour{-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* tighter spacing and compact locked-features grid */
+section{padding:14px 0!important}
+h2{margin:0 0 8px!important}
+.kpis{gap:10px!important}
+.kpis{grid-template-columns:repeat(3,1fr)!important}
+@media(min-width:1100px){.kpis{grid-template-columns:repeat(6,1fr)!important}}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)!important}}
+.lockgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.lockgrid li{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
 /* global dashboard practice: semantic priority chips (icon + label, never colour alone), tabular figures, visible focus */
 .tag.pri{font-weight:600;border-color:transparent}
 .tag.pri-critical{background:rgba(220,60,61,.14);color:#9b1c1d}
@@ -878,7 +888,8 @@ function setupPreview(){
  const L={portfolio:['Portfolio','Every business side by side, sortable, with its biggest issue.'],compare:['Compare','Any business and week against any other, with the difference for every measure and check.'],
   fix:['Fix plan','A step-by-step plan written from curated playbooks, in order of urgency.'],evidence:['Evidence pack','ISO/IEC 25012 data-quality scores to take to an adviser, lender or insurer.']};
  for(const [id,[t,w]] of Object.entries(L)){const sec=$(id),h=sec.querySelector('h2');[...sec.children].forEach(c=>{if(!c.contains(h))c.remove()});
-  const tb=sec.querySelector('.toolbar');if(tb)[...tb.children].forEach(c=>{if(c!==h)c.remove()});sec.insertAdjacentHTML('beforeend',lockCard(t,w))}
+  const tb=sec.querySelector('.toolbar');if(tb)[...tb.children].forEach(c=>{if(c!==h)c.remove()});if(id!=='portfolio')sec.hidden=true}
+ $('portfolio').innerHTML='<h2 id="h-portfolio">More in the full dashboard</h2><ul class="lockgrid">'+Object.values(L).map(([t,w])=>`<li><b><span aria-hidden="true">🔒</span> ${t}</b><span class="small muted">${w}</span></li>`).join('')+'</ul><p class="small muted" style="margin:10px 0 0">Free to join: use <b>Sign up free</b> or <b>Sign in</b> at the top.</p>';
  const q=$('quality');q.querySelector('#takeaways').innerHTML='The release gates below are public. The comparisons with simpler methods and per-check precision and recall are in the full dashboard.';
  [...q.querySelectorAll('.grid2 > .card')].slice(1).forEach(c=>c.remove());q.querySelectorAll(':scope > .card, :scope > details').forEach(c=>c.remove());
  q.insertAdjacentHTML('beforeend','<div style="margin-top:12px">'+lockCard('Full model evaluation','Duplicate detection under stress, unbilled-shift matching, Pulse against a fixed threshold, and precision and recall for every check.')+'</div>');
