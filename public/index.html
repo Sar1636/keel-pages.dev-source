@@ -232,17 +232,14 @@ h2{font-size:17px;font-weight:700;margin:0 0 8px}h3{font-size:15px;font-weight:6
 .kbar .hdr .searchbtn{font-size:15px!important;border-radius:20px!important;background:var(--soft)!important;border-color:transparent!important}
 .menu .item b{font-size:15px}.menu .item span{font-size:13px}
 @media(max-width:900px){.topnav a{padding:0 8px!important}}
-/* hybrid look: frosted glass only on surfaces that float (header, menu, tour, popups) over a soft gradient; data cards stay solid for readability */
-:root{--g1:#e3f4f0;--g2:#e4ecfb;--g3:#eee7fb;--glass:rgba(255,255,255,.72);--glass-line:rgba(255,255,255,.8)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--g1:#0e2a30;--g2:#131a33;--g3:#1f1838;--glass:rgba(24,32,44,.72);--glass-line:rgba(255,255,255,.12)}}
-:root[data-theme=dark]{--g1:#0e2a30;--g2:#131a33;--g3:#1f1838;--glass:rgba(24,32,44,.72);--glass-line:rgba(255,255,255,.12)}
-html{background:var(--g2)}
-body{background:linear-gradient(160deg,var(--g1),var(--g2) 55%,var(--g3));background-attachment:fixed;min-height:100vh}
-.kbar,header,.menu .panel,#tour,.tour,.tip{background:var(--glass)!important;-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);border-color:var(--glass-line)!important}
-.menu .panel,#tour{box-shadow:0 12px 32px rgba(31,80,120,.18)}
+/* flat look: solid surfaces, no blur or transparency, clear borders so neighbouring items stay distinct */
+html,body{background:var(--bg)!important}
+body{min-height:100vh}
+.kbar,header,.menu .panel,#tour,.tour,.tip{background:var(--card)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-color:var(--line)!important}
+.menu .panel,#tour{box-shadow:0 8px 24px rgba(0,0,0,.16)}
 .card,.kpi,.stat{background:var(--card)!important}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass:rgba(255,255,255,.96)}}
-@media (prefers-reduced-transparency:reduce){:root{--glass:var(--card)}.kbar,header,.menu .panel,#tour{-webkit-backdrop-filter:none;backdrop-filter:none}}
+.btn.ghost,.hbtn{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:0 1px 2px rgba(0,0,0,.10)}
+.btn.ghost:hover,.hbtn:hover{border-color:var(--muted)!important}
 
 /* compact density */
 section{padding:14px 0!important}
