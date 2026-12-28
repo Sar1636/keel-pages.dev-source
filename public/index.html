@@ -270,6 +270,12 @@ h2{margin:0 0 8px!important}
 @media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)!important}}
 .lockgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
 .lockgrid li{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+/* layout standard: one page width and one side margin on every page */
+:root{--page:1200px;--gutter:clamp(16px,3vw,24px)}
+.wrap{max-width:var(--page)!important;padding-left:var(--gutter)!important;padding-right:var(--gutter)!important}
+.kbar .in,.demobar .in{max-width:var(--page)!important;padding-left:var(--gutter)!important;padding-right:var(--gutter)!important}
+main.wrap{padding-top:16px!important;padding-bottom:40px!important}
+footer.wrap{padding-top:16px!important;padding-bottom:32px!important}
 /* global dashboard practice: semantic priority chips (icon + label, never colour alone), tabular figures, visible focus */
 .tag.pri{font-weight:600;border-color:transparent}
 .tag.pri-critical{background:rgba(220,60,61,.14);color:#9b1c1d}
@@ -281,7 +287,7 @@ h2{margin:0 0 8px!important}
 td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 </style>
-</head>
+<script src="/theme.js"></script></head>
 <body>
 <a class="skip" href="#main">Skip to the dashboard</a>
 <div class="demobar" id="demobar" hidden><div class="in">

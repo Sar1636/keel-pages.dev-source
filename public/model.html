@@ -295,6 +295,12 @@ p{margin-top:0;margin-bottom:8px}
 /* tighter spacing */
 section{padding:14px 0!important}
 h2{margin:0 0 8px!important}
+/* layout standard: one page width and one side margin on every page */
+:root{--page:1200px;--gutter:clamp(16px,3vw,24px)}
+.wrap{max-width:var(--page)!important;padding-left:var(--gutter)!important;padding-right:var(--gutter)!important}
+.kbar .in,.demobar .in{max-width:var(--page)!important;padding-left:var(--gutter)!important;padding-right:var(--gutter)!important}
+main.wrap{padding-top:16px!important;padding-bottom:40px!important}
+footer.wrap{padding-top:16px!important;padding-bottom:32px!important}
 /* global dashboard practice: semantic priority chips (icon + label, never colour alone), tabular figures, visible focus */
 .tag.pri{font-weight:600;border-color:transparent}
 .tag.pri-critical{background:rgba(220,60,61,.14);color:#9b1c1d}
@@ -306,7 +312,7 @@ h2{margin:0 0 8px!important}
 td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 </style>
-</head>
+<script src="/theme.js"></script></head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <header class="kbar"><div class="in">
