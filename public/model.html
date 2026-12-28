@@ -369,6 +369,121 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
   if (window.matchMedia) { try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { if (!stored()) paint(); }); } catch (e) {} }
 })();
+</script>
+<script>/* Keel page structure: a second header row that jumps between sections (and shows where you are), two first actions under
+   the title, the Fix plan next to the findings it answers, and a grouped footer. Works on the dashboard and model pages. */
+(function () {
+  var LABELS = {overview: 'Overview', findings: 'Findings', fix: 'Fix plan', pulse: 'Pulse', portfolio: 'Portfolio', compare: 'Compare',
+    ai: 'AI readiness', evidence: 'Evidence', quality: 'Model quality', about: 'About', learning: 'How it learns', real: 'Real data',
+    ask: 'Ask Keel', savings: 'Savings'};
+  var css = document.createElement('style');
+  css.textContent =
+    '.secnav{position:sticky;top:var(--kbar-h,64px);z-index:35;background:var(--card);border-bottom:1px solid var(--line)}' +
+    '.secnav .in{max-width:var(--page,1200px);margin:0 auto;padding:0 var(--gutter,16px);display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}' +
+    '.secnav .in::-webkit-scrollbar{display:none}' +
+    '.secnav a{flex:0 0 auto;display:inline-flex;align-items:center;min-height:42px;padding:0 12px;font-size:14px;font-weight:600;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent}' +
+    '.secnav a:hover{color:var(--ink);background:var(--soft)}' +
+    '.secnav a[aria-current=true]{color:var(--acc);border-bottom-color:var(--acc)}' +
+    'main>section[id]{scroll-margin-top:calc(var(--hdr-h,110px) + 12px)}' +
+    '.secnav+.wrap{padding-top:28px!important}' +
+    '.heroact{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 4px}' +
+    '.heroact a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink)}' +
+    '.heroact a.primary{background:var(--acc);border-color:var(--acc);color:#fff}' +
+    '.heroact a:hover{filter:brightness(.97)}' +
+    '#foot .fgroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:20px 28px;margin:0 0 16px}' +
+    '#foot .fgroups b{display:block;margin:0 0 6px;font-size:14px;color:var(--ink)}' +
+    '#foot .fgroups a{display:block;padding:4px 0;color:var(--muted);text-decoration:none;font-size:14px}' +
+    '#foot .fgroups a:hover{color:var(--acc);text-decoration:underline}' +
+    '#foot .fnote{border-top:1px solid var(--line);padding-top:12px;margin:0}' +
+    '@media print{.secnav,.heroact{display:none!important}}';
+  document.head.appendChild(css);
+
+  function ready(f) { if (document.readyState !== 'loading') f(); else document.addEventListener('DOMContentLoaded', f); }
+  ready(function () {
+    var main = document.getElementById('main') || document.querySelector('main');
+    var bar = document.querySelector('header.kbar') || document.querySelector('header');
+    if (!main || !bar) return;
+
+    // the Fix plan answers the findings, so it sits right after them
+    var f = document.getElementById('findings'), x = document.getElementById('fix');
+    if (f && x && f.nextElementSibling !== x) f.after(x);
+
+    var nav = document.createElement('nav');
+    nav.className = 'secnav'; nav.setAttribute('aria-label', 'On this page');
+    nav.innerHTML = '<div class="in"></div>';
+    bar.after(nav);
+    var box = nav.firstChild, links = [], secs = [];
+
+    function label(s) {
+      if (LABELS[s.id]) return LABELS[s.id];
+      var h = s.querySelector('h2'); var t = h ? h.textContent.trim() : s.id;
+      return t.length > 24 ? t.slice(0, 22) + '…' : t;
+    }
+    function visible(s) { return !s.hidden && s.querySelector('h2') && s.getClientRects().length > 0; }
+    function build() {
+      var now = Array.prototype.filter.call(main.querySelectorAll(':scope > section[id]'), visible);
+      var same = now.length === secs.length && now.every(function (s, i) { return s === secs[i]; });
+      if (same) return;
+      secs = now; box.textContent = ''; links = [];
+      secs.forEach(function (s) {
+        var a = document.createElement('a'); a.href = '#' + s.id; a.textContent = label(s);
+        a.addEventListener('click', function (e) {
+          e.preventDefault(); s.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+          history.replaceState(null, '', '#' + s.id);
+        });
+        box.appendChild(a); links.push(a);
+      });
+      nav.hidden = secs.length < 3;
+      spy();
+    }
+    function size() {
+      var kb = bar.offsetHeight; document.documentElement.style.setProperty('--kbar-h', kb + 'px');
+      document.documentElement.style.setProperty('--hdr-h', (kb + (nav.hidden ? 0 : nav.offsetHeight)) + 'px');
+    }
+    function spy() {
+      var y = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 110) + 24, cur = 0;
+      secs.forEach(function (s, i) { if (s.getBoundingClientRect().top <= y) cur = i; });
+      links.forEach(function (a, i) {
+        if (i === cur) { a.setAttribute('aria-current', 'true'); if (a.scrollIntoView && box.scrollWidth > box.clientWidth) box.scrollLeft = a.offsetLeft - 40; }
+        else a.removeAttribute('aria-current');
+      });
+    }
+    var tick = 0;
+    addEventListener('scroll', function () { if (!tick) tick = requestAnimationFrame(function () { tick = 0; spy(); }); }, {passive: true});
+    addEventListener('resize', function () { size(); spy(); });
+    new MutationObserver(function () { build(); size(); }).observe(main, {attributes: true, attributeFilter: ['hidden'], subtree: true, childList: true});
+    build(); size(); setTimeout(function () { build(); size(); }, 800);
+
+    // two first actions under the title
+    var sub = document.getElementById('sub') || document.getElementById('headline');
+    if (sub && !document.querySelector('.heroact') && document.getElementById('findings')) {
+      var h = document.createElement('div'); h.className = 'heroact';
+      h.innerHTML = '<a class="primary" href="/app/ask">Ask Keel a question</a><a href="#findings">See what to fix first</a>';
+      sub.after(h);
+      h.lastChild.addEventListener('click', function (e) { e.preventDefault(); document.getElementById('findings').scrollIntoView({behavior: 'smooth', block: 'start'}); });
+    }
+
+    // grouped footer
+    var foot = document.getElementById('foot');
+    if (foot) {
+      var busy = false;
+      var paint = function () {
+        if (busy || foot.querySelector('.fgroups')) return;
+        busy = true;
+        var note = foot.textContent.trim() || 'Keel gives no tax, BAS, legal or financial advice.';
+        foot.innerHTML = '<div class="fgroups">' +
+          '<div><b>Product</b><a href="/app/dashboard">Dashboard</a><a href="/app/ask">Ask Keel</a><a href="/app/model">Learning &amp; savings</a></div>' +
+          '<div><b>Trust</b><a href="/privacy">Privacy</a><a href="/security">Security</a><a href="/terms">Terms</a></div>' +
+          '<div><b>Get started</b><a href="/pilot">Join the pilot</a><a href="/auth/register">Create an account</a><a href="/auth/login">Sign in</a></div>' +
+          '</div><p class="fnote small muted"></p>';
+        foot.querySelector('.fnote').textContent = note;
+        busy = false;
+      };
+      paint();
+      new MutationObserver(paint).observe(foot, {childList: true, characterData: true, subtree: true});
+    }
+  });
+})();
 </script></head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
