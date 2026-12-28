@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-AU">
 <head>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="How Keel's models learn from data, how honest their confidence is, and what Keel saves compared with the alternatives. Measured on held-out synthetic businesses.">
@@ -227,11 +228,14 @@ ol.steps{padding-left:22px;margin:0}ol.steps li{margin:8px 0}
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <header class="kbar"><div class="in">
- <div class="brandbox"><a class="brand" href="./">KEEL</a><span class="ctx">Learning and savings</span><span class="sim" id="simtag">SIMULATED DATA</span></div>
+ <div class="brandbox"><a class="brand" href="./"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true" style="vertical-align:-8px;margin-right:8px"><defs><linearGradient id="kg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14948A"/><stop offset="1" stop-color="#0A4F4A"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#kg)"/><path d="M25 34 46 9 57 21Z" fill="#fff" fill-opacity=".16"/><path d="M25 34 49 17" stroke="#99D5CF" stroke-width="2.2" stroke-dasharray="1 4.2" stroke-linecap="round" fill="none" opacity="0"/><g fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 13v38"/><path d="M21 34 45 16"/><path d="M26 36c8 2 13 7 17 14"/></g><g fill="#fff"><circle cx="19" cy="13" r="4.4"/><circle cx="19" cy="51" r="4.4"/><circle cx="21" cy="34" r="4.4"/></g><circle cx="47" cy="14.5" r="5.6" fill="#99D5CF"/><circle cx="47" cy="14.5" r="2.3" fill="#0A4F4A"/><circle cx="45" cy="51" r="4.4" fill="#fff"/></svg>KEEL</a><span class="ctx">Learning and savings</span><span class="sim" id="simtag">SIMULATED DATA</span></div>
  <div class="hdr" style="margin-left:auto"><button class="btn themebtn" type="button" id="themebtn"><span class="ti" aria-hidden="true">◐</span><span class="lbltxt">System</span></button>
   <a class="btn" href="./"><span aria-hidden="true">←</span>&nbsp;Dashboard</a><!--AUTH_BTNS--><a class="btn hide-sm" href="./?auth=login">Sign in</a><a class="btn primary" href="./?auth=register">Sign up free</a><!--/AUTH_BTNS--></div>
  <details class="menu" id="menu"><summary><span class="ic" aria-hidden="true">&#9776;</span> Menu</summary>
   <nav class="panel" aria-label="Main menu">
+   <div class="grp" id="g-ask">Ask Keel</div>
+   <ul class="pages" aria-labelledby="g-ask">
+    <li><a class="item" href="#ask">How it answers</a></li></ul>
    <div class="grp" id="g-learn">How the model learns</div>
    <ul class="pages" aria-labelledby="g-learn">
     <li><a class="item" href="#learning">Headline results</a></li><li><a class="item" href="#m-curve">Learning curve</a></li>
@@ -357,6 +361,27 @@ ol.steps{padding-left:22px;margin:0}ol.steps li{margin:8px 0}
    </div>
   </div>
   <div class="callout warn small" style="margin-top:20px" id="rd-gaps"></div>
+ </section>
+
+ <section id="ask" aria-labelledby="h-ask">
+  <h2 id="h-ask">Ask Keel: questions about a scan, answered with sources</h2>
+  <p class="muted" style="margin:0;max-width:85ch">After a scan, you can ask Keel questions in plain English, such as what to fix first, how much revenue is at risk, which AI automations are ready, or why a data quality score is low. It is a small agent, not a chatbot that guesses.</p>
+  <div class="grid2" style="margin-top:16px">
+   <div class="card"><h3 style="margin-top:0">How it answers</h3>
+    <ol class="small" style="margin:0;padding-left:18px">
+     <li><b>Plan:</b> works out what the question needs.</li>
+     <li><b>Look up:</b> calls tools on your scan (totals, top findings, the fix plan, AI readiness, data quality scores) and searches your findings and Keel's method notes.</li>
+     <li><b>Check the evidence:</b> if there is not enough, it says so instead of guessing.</li>
+     <li><b>Answer with sources:</b> every claim carries a numbered source.</li>
+     <li><b>Verify:</b> every figure in the answer must match a cited source.</li>
+    </ol></div>
+   <div class="card"><h3 style="margin-top:0">What it will not do</h3>
+    <ul class="small" style="margin:0;padding-left:18px">
+     <li>Answer questions that are not about your scan or how Keel works.</li>
+     <li>Give tax, legal or BAS advice. Keel provides evidence, not advice.</li>
+     <li>Send your data to an outside AI service. By default it runs entirely inside Keel. An optional model-written wording mode exists, is off, and is limited to synthetic data for now.</li>
+    </ul></div>
+  </div>
  </section>
 
  <section id="savings" aria-labelledby="h-savings">
