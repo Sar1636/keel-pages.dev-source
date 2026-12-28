@@ -8,6 +8,8 @@
   "workers_dev": true,
   // keep variables set in the dashboard when this file is deployed (otherwise each deploy removes them)
   "keep_vars": true,
+  // keep-alive ping to the back end every 10 minutes (see scheduled() in src/index.js)
+  "triggers": { "crons": ["*/10 * * * *"] },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

@@ -19,6 +19,13 @@ const SECURITY_HEADERS = {
 };
 
 export default {
+  // Every 10 minutes (Cron Trigger, free): ping the back end so the free Render instance does not go to sleep and the first visitor
+  // is not left waiting about a minute for it to wake. /health reads no data and is allowed without the edge secret.
+  async scheduled(event, env, ctx) {
+    if (!env.KEEL_API_ORIGIN) return;
+    ctx.waitUntil(fetch(new URL("/health", String(env.KEEL_API_ORIGIN).trim()), { headers: { "User-Agent": "keel-edge-keepalive" } }).catch(() => {}));
+  },
+
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (DENY.some((r) => r.test(url.pathname))) return new Response("Not found", { status: 404 });
