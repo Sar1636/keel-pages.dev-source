@@ -266,6 +266,22 @@ h2{font-size:17px;font-weight:700;margin:0 0 8px}h3{font-size:15px;font-weight:6
 .kbar .hdr .searchbtn{font-size:15px!important;border-radius:20px!important;background:var(--soft)!important;border-color:transparent!important}
 .menu .item b{font-size:15px}.menu .item span{font-size:13px}
 @media(max-width:900px){.topnav a{padding:0 8px!important}}
+/* glass look: frosted translucent cards over a teal to indigo gradient. Text stays on near-opaque glass for contrast. */
+:root{--g1:#d9f3ee;--g2:#cfe3ff;--g3:#e6dcff;--glass:rgba(255,255,255,.66);--glass-line:rgba(255,255,255,.75);--glass-shadow:0 8px 28px rgba(31,80,120,.14)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--g1:#0b2a33;--g2:#141c3d;--g3:#251a45;--glass:rgba(28,38,52,.62);--glass-line:rgba(255,255,255,.12);--glass-shadow:0 8px 28px rgba(0,0,0,.4)}}
+:root[data-theme=dark]{--g1:#0b2a33;--g2:#141c3d;--g3:#251a45;--glass:rgba(28,38,52,.62);--glass-line:rgba(255,255,255,.12);--glass-shadow:0 8px 28px rgba(0,0,0,.4)}
+html{background:var(--g2)}
+body{background:radial-gradient(900px 600px at 8% -5%,var(--g1),transparent 60%),radial-gradient(800px 600px at 95% 5%,var(--g3),transparent 60%),radial-gradient(900px 700px at 50% 110%,var(--g1),transparent 60%),linear-gradient(135deg,var(--g1),var(--g2) 55%,var(--g3));background-attachment:fixed;min-height:100vh}
+.card,.kpi,.stat,.menu .panel,.kbar,header,.seg,.tabs,details.card{background:var(--glass)!important;-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);border:1px solid var(--glass-line)!important;box-shadow:var(--glass-shadow)}
+.kbar,header{border-radius:0;border-width:0 0 1px 0!important;box-shadow:0 4px 20px rgba(31,80,120,.08)}
+.card,.kpi,.stat,.seg{border-radius:16px!important}
+input,select,textarea,.kbar .hdr .searchbtn{background:rgba(255,255,255,.7)!important;border-color:var(--glass-line)!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) input,:root:not([data-theme=light]) select,:root:not([data-theme=light]) textarea{background:rgba(255,255,255,.08)!important}}
+.btn.primary{background:linear-gradient(135deg,#0f766e,#4f46e5)!important;border-color:transparent!important;color:#fff!important}
+.seg button[aria-pressed=true]{background:linear-gradient(135deg,#0f766e,#4f46e5);color:#fff}
+.topnav a[aria-current]{color:#0f6b6b}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass:rgba(255,255,255,.94)}}
+@media (prefers-reduced-transparency:reduce){:root{--glass:rgba(255,255,255,.97)}.card,.kpi,.stat,.menu .panel,.kbar,header,.seg{-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style>
 </head>
 <body>
