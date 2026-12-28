@@ -297,6 +297,19 @@ h2{margin:0 0 8px!important}
 .wrap{max-width:var(--page)!important;padding-left:var(--gutter)!important;padding-right:var(--gutter)!important}
 .kbar .in,.demobar .in{max-width:var(--page)!important;padding-left:var(--gutter)!important;padding-right:var(--gutter)!important}
 main.wrap{padding-top:16px!important;padding-bottom:40px!important}
+@media(max-width:640px){
+.kbar .in{flex-wrap:wrap;gap:6px 10px!important;padding-bottom:0!important}
+.kbar .topnav{display:flex!important;order:10;flex:0 0 100%;overflow-x:auto;gap:0;margin:0;padding:0;border-top:1px solid var(--line);scrollbar-width:none}
+.kbar .topnav::-webkit-scrollbar{display:none}
+.topnav .opt{display:inline-flex!important}
+.topnav a{font-size:15px!important;padding:0 12px!important;min-height:44px!important;flex:0 0 auto}
+.seg{display:grid!important;grid-template-columns:repeat(4,1fr);overflow:visible!important}
+.seg button{padding:10px 4px!important;min-height:44px}
+.row,.controls{flex-wrap:wrap}
+.kpis{grid-template-columns:1fr 1fr!important}
+input[type=range]{min-width:0;width:100%}
+.scroll{-webkit-overflow-scrolling:touch}
+}
 footer.wrap{padding-top:16px!important;padding-bottom:32px!important}
 /* global dashboard practice: semantic priority chips (icon + label, never colour alone), tabular figures, visible focus */
 .tag.pri{font-weight:600;border-color:transparent}
