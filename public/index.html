@@ -73,8 +73,8 @@ button,select,input{font:inherit;color:inherit}
 .controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px 20px;align-items:end;margin:16px 0}
 @media(max-width:860px){.controls{grid-template-columns:minmax(0,1fr)}}
 .field label,.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px}
-.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
-.seg button{border:0;background:none;font-size:15px;padding:0 12px;min-height:44px;cursor:pointer;position:relative;flex:1 0 auto}
+.seg{display:flex;flex-wrap:nowrap;overflow-x:auto;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;font-size:15px;padding:0 10px;min-height:44px;cursor:pointer;position:relative;flex:1 1 auto;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
 .seg button .dot{position:absolute;top:6px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--bad)}
 .week{display:flex;align-items:center;gap:8px}
