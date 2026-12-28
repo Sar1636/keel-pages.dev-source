@@ -331,7 +331,8 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
   }
   paint();
   var css = document.createElement('style');
-  css.textContent = '.themetoggle{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;margin:0 4px}' +
+  css.textContent = '.themetoggle{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;margin:0 6px 0 auto}' +
+    '.kbar .hdr{flex:0 0 auto!important;margin-left:0!important;gap:12px!important}' +
     '.themetoggle:hover{background:var(--line)}.themetoggle:focus-visible{outline:3px solid var(--focus,#c98a12);outline-offset:2px}' +
     '.theme-anim,.theme-anim *{transition:background-color .25s,color .25s,border-color .25s!important}';
   (document.head || root).appendChild(css);
