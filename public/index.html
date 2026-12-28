@@ -210,6 +210,28 @@ tr.done>td{opacity:.62}
 @media(max-width:1180px){.topnav .opt{display:none}}
 @media(max-width:900px){.topnav a{font-size:17px;padding:0 8px}.kbar .in{gap:12px}}
 @media(max-width:620px){.topnav{display:none}.brand{font-size:24px}}
+
+/* social-feed look: the system fonts Facebook and Instagram use, compact type, a soft grey canvas and rounded white cards */
+:root{--bg:#f0f2f5;--line:#e4e6eb;--soft:#e9ebee;--muted:#65676b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#18191a;--card:#242526;--line:#3e4042;--soft:#3a3b3c;--muted:#b0b3b8}}
+:root[data-theme=dark]{--bg:#18191a;--card:#242526;--line:#3e4042;--soft:#3a3b3c;--muted:#b0b3b8}
+body{font:15px/1.34 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+h1{font-size:clamp(20px,2.4vw,24px);line-height:1.2;font-weight:700;letter-spacing:-.01em;margin:4px 0 6px}
+h2{font-size:17px;font-weight:700;margin:0 0 8px}h3{font-size:15px;font-weight:600}
+.small,.ctx{font-size:13px}.muted{color:var(--muted)}
+.card,.kpi,.stat{border:0!important;border-radius:12px!important;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.kpi .v,.stat .v,.kpi b{font-size:19px!important;font-weight:700}
+.btn,.hbtn,button.item,.menu>summary{font-size:15px;font-weight:600;border-radius:8px}
+.btn.ghost,.hbtn,.kbar .btn:not(.primary):not(.searchbtn){background:var(--soft);border-color:transparent}
+.topnav a{font-size:15px!important;font-weight:600;color:var(--muted);min-height:52px!important;padding:0 14px!important}
+.topnav a:hover{background:var(--soft);color:var(--ink)}.topnav a[aria-current]{color:var(--acc)}
+.brand{font-size:22px!important;font-weight:800;letter-spacing:.04em}
+.sim{font-size:11px!important}
+.kbar .hdr .btn:not(.primary):not(.searchbtn),.kbar .menu>summary{font-size:15px!important}
+.kbar .hdr .btn.primary{font-size:15px!important}
+.kbar .hdr .searchbtn{font-size:15px!important;border-radius:20px!important;background:var(--soft)!important;border-color:transparent!important}
+.menu .item b{font-size:15px}.menu .item span{font-size:13px}
+@media(max-width:900px){.topnav a{padding:0 8px!important}}
 </style>
 </head>
 <body>
