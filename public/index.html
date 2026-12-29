@@ -510,6 +510,36 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
     '@media(min-width:1100px){main#main{grid-template-columns:minmax(0,1fr) 320px;column-gap:24px}' +
       '.rail{grid-column:2;grid-row:1 / span 14;position:sticky;top:calc(var(--hdr-h,110px) + 12px);align-self:start;max-height:calc(100vh - var(--hdr-h,110px) - 24px);overflow:auto;margin:0}}' +
     '@media print{.rail{display:none!important}}' +
+    /* KPI rings */
+    '.kring{position:absolute;right:14px;top:40px;width:44px;height:44px}.kpi .kring svg{display:block;width:44px!important;height:44px!important;margin:0!important}' +
+    '.kring .tr{stroke:var(--line)}.kring .pg{stroke:var(--acc);stroke-linecap:round}.kring text{fill:var(--ink);font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central}' +
+    '@media(max-width:640px){.kring{display:none}}' +
+    /* goal card, alerts and wins */
+    '.goalv{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin:0}.goalv small{font-size:13px;font-weight:400;color:var(--muted)}' +
+    '.pbar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0}.pbar i{display:block;height:100%;background:var(--acc);border-radius:6px}' +
+    '.gstat{font-size:13px;color:var(--muted);margin:0}.gstat b{color:var(--ink)}' +
+    '.acard{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:9px 10px;border:1px solid;font-size:13px;line-height:1.35}' +
+    '.acard .ai{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px}' +
+    '.acard b{display:block;font-size:14px}.acard span.s{color:var(--muted)}' +
+    '.acard.warn{background:rgba(217,119,6,.12);border-color:rgba(217,119,6,.45)}.acard.warn .ai{background:#d97706;color:#fff}' +
+    '.acard.win{background:rgba(15,118,110,.12);border-color:rgba(15,118,110,.45)}.acard.win .ai{background:#0f766e;color:#fff}' +
+    'html[data-theme=dark] .acard.win .ai{background:#2ed3b7;color:#04201c}html[data-theme=dark] .acard.warn .ai{background:#fdb022;color:#2b1700}' +
+    '.acard .rbtn{margin-top:6px}.alist{display:flex;flex-direction:column;gap:8px}' +
+    /* filter row */
+    '.fbar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin:12px 0 4px}' +
+    '.fbar label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 3px}' +
+    '.fbar select{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;max-width:100%}' +
+    '.fbar .grow{flex:1 1 auto}.fbar .rbtn{min-height:40px;padding:0 16px}' +
+    '@media(min-width:641px){.fbar>div:first-child{display:none}}' +
+    '@media print{.fbar,.askbar{display:none!important}}' +
+    /* bottom Ask bar */
+    'body{padding-bottom:84px}' +
+    '.askbar{position:fixed;left:0;right:0;bottom:0;z-index:45;padding:10px var(--gutter,16px) calc(10px + env(safe-area-inset-bottom,0px));pointer-events:none}' +
+    '.askbar form{pointer-events:auto;max-width:760px;margin:0 auto;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 18px;box-shadow:0 6px 24px rgba(0,0,0,.22)}' +
+    '.askbar input[type=text]{flex:1 1 auto;min-width:0;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;min-height:40px;outline:none}' +
+    '.askbar input[type=text]:focus-visible{outline:none}.askbar form:focus-within{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc),0 6px 24px rgba(0,0,0,.22)}' +
+    '.askbar button{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;font-size:18px;display:grid;place-items:center;padding:0}' +
+    '.askbar button.go{background:var(--acc);border-color:var(--acc);color:#fff}.askbar button.on{background:#d92d20;border-color:#d92d20;color:#fff}' +
     /* findings as cards on phones */
     '@media(max-width:640px){' +
       '#findings .card.scroll{overflow:visible!important;background:none!important;box-shadow:none!important;padding:0!important}' +
@@ -544,14 +574,99 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
     biz.parentNode.appendChild(key); biz.parentNode.classList.add('wide');
     var orig = window.render;
     window.render = function () { var r = orig.apply(this, arguments); try { feed(); } catch (e) { if (window.console) console.warn('keel feed', e); } return r; };
+    var of = window.findings;
+    if (typeof of === 'function') window.findings = function () { var r = of.apply(this, arguments); try { feed(); } catch (e) {} return r; };
+    askbar();
     feed();
+  }
+
+
+  function progress() {
+    var s = snap(), found = 0, fixed = 0, n = 0, nf = 0;
+    s.f.forEach(function (f) {
+      n++; var v = f[5] || 0, st = (typeof stOf === 'function') ? stOf(f[0]) : {s: 'open'};
+      found += v; if (st.s === 'resolved') { nf++; fixed += v; }
+    });
+    return {found: found, fixed: fixed, n: n, nf: nf, pct: found ? Math.round(fixed / found * 100) : 0};
+  }
+
+  function ring(pct, label, title) {
+    var r = 18, c = 2 * Math.PI * r, d = c * Math.max(0, Math.min(100, pct)) / 100;
+    return '<span class="kring" role="img" aria-label="' + esc2(title) + '" title="' + esc2(title) + '"><svg viewBox="0 0 44 44"><circle class="tr" cx="22" cy="22" r="18" fill="none" stroke-width="5"/>' +
+      '<circle class="pg" cx="22" cy="22" r="18" fill="none" stroke-width="5" stroke-dasharray="' + d.toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 22 22)"/>' +
+      '<text x="22" y="22">' + esc2(label) + '</text></svg></span>';
+  }
+
+  function rings() {
+    var k = document.getElementById('kpis'); if (!k) return;
+    var tilesEl = k.querySelectorAll('.kpi'); if (!tilesEl.length) return;
+    Array.prototype.forEach.call(k.querySelectorAll('.kring'), function (x) { x.remove(); });
+    var s = snap(), g = progress(), ready = s.u.filter(function (u) { return u[1] === 'ready'; }).length, tot = s.u.length || 1;
+    var defs = {
+      0: [g.pct, g.pct + '%', g.pct + '% of the dollars found are marked Resolved'],
+      1: [g.n ? g.nf / g.n * 100 : 0, g.nf + '/' + g.n, g.nf + ' of ' + g.n + ' findings marked Resolved'],
+      5: [ready / tot * 100, ready + '/' + tot, ready + ' of ' + tot + ' AI use cases ready']
+    };
+    Object.keys(defs).forEach(function (i) {
+      var t = tilesEl[+i]; if (!t) return; var d = defs[i];
+      t.insertAdjacentHTML('beforeend', ring(d[0], d[1], d[2]));
+    });
+  }
+
+  function fbar() {
+    var host = document.querySelector('.controls'); if (!host) return;
+    var bar = document.getElementById('fbar');
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'fbar'; bar.className = 'fbar'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Filters');
+      bar.innerHTML = '<div><label for="f-biz">Business</label><select id="f-biz"></select></div>' +
+        '<div><label for="f-wk">Period</label><select id="f-wk"></select></div>' +
+        '<div><label for="f-show">Show</label><select id="f-show"></select></div>' +
+        '<span class="grow"></span><button class="rbtn" type="button" id="f-exp">Export report</button>';
+      host.parentNode.insertBefore(bar, host);
+      D.businesses.forEach(function (b) { bar.querySelector('#f-biz').add(new Option(b, b)); });
+      D.weeks.forEach(function (w, i) { bar.querySelector('#f-wk').add(new Option(human(w) + ' (week ' + (i + 1) + ')', i)); });
+      var flt = document.getElementById('flt'), fs = bar.querySelector('#f-show');
+      if (flt) Array.prototype.forEach.call(flt.options, function (o) { fs.add(new Option(o.text, o.value)); }); else fs.parentNode.hidden = true;
+      bar.querySelector('#f-biz').onchange = function () { S.b = this.value; S.m = null; S.open.clear(); render(); };
+      bar.querySelector('#f-wk').onchange = function () { S.w = +this.value; render(); };
+      fs.onchange = function () { flt.value = this.value; flt.dispatchEvent(new Event('change', {bubbles: true})); };
+      bar.querySelector('#f-exp').onclick = function () { window.print(); };
+    }
+    bar.querySelector('#f-biz').value = S.b; bar.querySelector('#f-wk').value = S.w;
+    var fl = document.getElementById('flt'); if (fl) bar.querySelector('#f-show').value = fl.value;
+  }
+
+  function askbar() {
+    if (document.getElementById('askbar')) return;
+    var sess = (typeof SESSION !== 'undefined') ? SESSION : null;
+    var w = document.createElement('div'); w.id = 'askbar'; w.className = 'askbar';
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    w.innerHTML = '<form method="' + (sess ? 'post' : 'get') + '" action="/app/ask" role="search" aria-label="Ask Keel">' +
+      (sess ? '<input type="hidden" name="csrf" value="' + esc2(sess.csrf) + '">' : '') +
+      '<input type="text" name="q" maxlength="300" autocomplete="off" required placeholder="Ask Keel, for example: what should I fix first?" aria-label="Ask Keel a question">' +
+      (SR ? '<button type="button" class="mic" aria-label="Speak your question" title="Speak your question">&#127908;</button>' : '') +
+      '<button type="submit" class="go" aria-label="Ask">&#10148;</button></form>';
+    document.body.appendChild(w);
+    var mic = w.querySelector('.mic'), inp = w.querySelector('input[type=text]');
+    if (mic) {
+      var rec = null;
+      mic.onclick = function () {
+        if (rec) { rec.stop(); return; }
+        rec = new SR(); rec.lang = 'en-AU'; rec.interimResults = false; rec.maxAlternatives = 1;
+        rec.onresult = function (e) { inp.value = (e.results[0][0].transcript || '').slice(0, 300); inp.focus(); };
+        rec.onend = function () { rec = null; mic.classList.remove('on'); mic.setAttribute('aria-label', 'Speak your question'); };
+        rec.onerror = function () { rec = null; mic.classList.remove('on'); };
+        mic.classList.add('on'); mic.setAttribute('aria-label', 'Listening. Press to stop');
+        try { rec.start(); } catch (e) { rec = null; mic.classList.remove('on'); }
+      };
+    }
   }
 
   var esc2 = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); };
   function kmoney(v) { return v >= 1000 ? '$' + (v / 1000).toFixed(v >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : '$' + Math.round(v); }
   var TIER = {high: 'most revenue at risk', mid: 'moderate revenue at risk', low: 'lower revenue at risk', clear: 'nothing at risk'};
 
-  function feed() { tiles(); railHtml(); }
+  function feed() { tiles(); railHtml(); rings(); fbar(); }
 
   function tiles() {
     var biz = document.getElementById('biz'), hi = {}, mx = 0;
@@ -581,11 +696,10 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
         '<p class="small muted" style="margin:6px 0 10px">A free account shows every finding, what to fix first and how much each is worth.</p>' +
         '<button class="rbtn primary" type="button" data-act="signup">Create a free account</button></div>';
     } else {
-      if (s.a && s.a.length) {
-        h += '<div class="rcard ralert"><h3>Pulse alert this week</h3><p class="small" style="margin:0 0 8px">' +
-          s.a.map(function (a) { return esc2((D.labels[a[0]] || a[0]) + ': ' + pct(a[1]) + ' (usual ' + pct(a[2]) + ')'); }).join('<br>') +
-          '</p><button class="rbtn" type="button" data-act="pulse">See the alert</button></div>';
-      }
+      var gp = progress(), gl = !gp.found ? 'Nothing to fix' : gp.pct === 0 ? 'Not started' : gp.pct >= 100 ? 'All fixed' : gp.pct >= 50 ? 'On track' : 'In progress';
+      h += '<div class="rcard"><h3>Recovery goal</h3><p class="goalv">' + esc2(money(gp.fixed)) + ' <small>fixed of ' + esc2(money(gp.found)) + ' found</small></p>' +
+        '<div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + gp.pct + '" aria-label="Share of dollars fixed"><i style="width:' + gp.pct + '%"></i></div>' +
+        '<p class="gstat"><b>' + esc2(gl) + '</b> &middot; ' + gp.nf + ' of ' + gp.n + ' findings resolved. Set a finding to Resolved in the table to track it here.</p></div>';
       var pc = prev ? Object.fromEntries(prev.f.map(function (f) { return [f[0], f[1]]; })) : {};
       var rows = s.f.map(function (f) {
         return {et: f[0], count: f[1], text: f[2], value: f[5] || 0, review: f[7] || 0,
@@ -605,12 +719,22 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
         '<div class="rstat"><span>Records to review</span><b>' + nRev + '</b></div>' +
         '<div class="rstat"><span>For your BAS agent</span><b>' + esc2(money(s.k.bas)) + '</b></div></div>';
     }
-    var al = D.businesses.filter(function (b) { var x = snap(b, S.w); return x.a && x.a.length; });
-    h += '<div class="rcard"><h3>Across your businesses</h3>' + (al.length ? '<ul class="rlist">' + al.map(function (b) {
+    var cards = '', al = D.businesses.filter(function (b) { var x = snap(b, S.w); return x.a && x.a.length; });
+    al.forEach(function (b) {
       var x = snap(b, S.w), a = x.a[0];
-      return '<li><div class="rtop"><b>' + esc2(b) + '</b><span class="small muted">' + esc2(D.labels[a[0]] || a[0]) + '</span></div>' +
-        (b === S.b ? '<span class="small muted">Showing now</span>' : '<button class="rbtn" type="button" data-act="biz" data-b="' + esc2(b) + '">View ' + esc2(b) + '</button>') + '</li>';
-    }).join('') + '</ul>' : '<p class="small muted" style="margin:0">No Pulse alerts this week.</p>') + '</div>';
+      cards += '<div class="acard warn"><span class="ai" aria-hidden="true">!</span><div><b>' + esc2(b) + ': Pulse alert</b><span class="s">' + esc2(D.labels[a[0]] || a[0]) + ': ' + esc2(pct(a[1])) + ' (usual ' + esc2(pct(a[2])) + ')</span>' +
+        (b === S.b ? '' : '<br><button class="rbtn" type="button" data-act="biz" data-b="' + esc2(b) + '">View ' + esc2(b) + '</button>') + '</div></div>';
+    });
+    if (!D.preview && prev) {
+      var ps = {}; prev.f.forEach(function (f) { ps[f[0]] = f[1]; });
+      s.f.filter(function (f) { return f[0] in ps && f[1] < ps[f[0]]; }).sort(function (a, b) { return (ps[b[0]] - b[1]) - (ps[a[0]] - a[1]); }).slice(0, 2).forEach(function (f) {
+        cards += '<div class="acard win"><span class="ai" aria-hidden="true">&#10003;</span><div><b>Improving</b><span class="s">' + esc2(LABEL(f[0])) + ' fell from ' + ps[f[0]] + ' to ' + f[1] + ' records.</span></div></div>';
+      });
+      var g2 = progress();
+      if (g2.nf) cards += '<div class="acard win"><span class="ai" aria-hidden="true">&#10003;</span><div><b>' + g2.nf + ' finding' + (g2.nf === 1 ? '' : 's') + ' resolved</b><span class="s">' + esc2(money(g2.fixed)) + ' marked fixed on ' + esc2(S.b) + '.</span></div></div>';
+    }
+    if (!al.length) cards += '<div class="acard win"><span class="ai" aria-hidden="true">&#10003;</span><div><b>No Pulse alerts</b><span class="s">Nothing unusual across your businesses this week.</span></div></div>';
+    h += '<div class="rcard"><h3>Alerts and wins</h3><div class="alist">' + cards + '</div></div>';
     if (rail.dataset.sig !== h) { rail.innerHTML = h; rail.dataset.sig = h; }
   }
 
