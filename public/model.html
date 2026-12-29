@@ -240,7 +240,6 @@ ol.steps{padding-left:22px;margin:0}ol.steps li{margin:8px 0}
 .kbar .hdr .searchbtn kbd{margin-left:auto}
 .kbar .menu>summary{font-size:18px;font-weight:600;border:0;background:none;padding:0 8px}
 .menu .phone-only{display:list-item!important}
-@media(max-width:1180px){.topnav .opt{display:none}}
 @media(max-width:900px){.topnav a{font-size:17px;padding:0 8px}.kbar .in{gap:12px}}
 @media(max-width:620px){.topnav{display:none}.brand{font-size:24px}}
 .kbar .hdr a.btn[href="/app/dashboard"]{display:none}
@@ -359,6 +358,8 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
     'html:root[data-theme=dark]{--bg:#0f1420;--card:#182033;--soft:#222c44;--line:#2a3550;--muted:#a9b4cc}' +
     'html[data-theme=light] .kbar,html[data-theme=light] body>header{--card:#1e2a44;--ink:#fff;--muted:#c9d1e6;--line:#34436a;--soft:#2c3b5e;--acc:#7fd6d0;--accink:#0b1a1c}' +
     'html[data-theme=dark] .kbar,html[data-theme=dark] body>header{--card:#121a2d;--ink:#f1f4fa;--muted:#b4bfd8;--line:#26324d;--soft:#1d2842;--acc:#7fd6d0;--accink:#0b1a1c}' +
+    '.kbar .in .topnav{flex:1 1 0!important;min-width:0;overflow-x:auto;scrollbar-width:none}.kbar .topnav::-webkit-scrollbar{display:none}.kbar .topnav a{flex:0 0 auto!important;padding:0 9px!important;font-size:14.5px!important}.kbar .brandbox{gap:8px!important}.kbar .in{gap:10px!important}' +
+    '@media(max-width:1280px){.kbar .hdr .searchbtn{flex:0 0 130px!important;min-width:0!important;padding:0 10px!important}.kbar .hdr .searchbtn kbd{display:none}}' +
     '.kbar,body>header{border-bottom-color:transparent!important}' +
     '.kbar .menu>summary,body>header .menu>summary,.kbar .hdr .btn:not(.primary){color:var(--ink)!important}.kbar .menu>summary:hover,body>header .menu>summary:hover{background:var(--soft)}' +
     'html[data-theme=light] .secnav{background:#e8ecf5;--muted:#46547a;--soft:#d9e0ef}' +
@@ -498,7 +499,7 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
 <a class="skip" href="#main">Skip to the content</a>
 <header class="kbar"><div class="in">
  <div class="brandbox"><a class="brand" href="./"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true" style="vertical-align:-8px;margin-right:8px"><defs><linearGradient id="kg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14948A"/><stop offset="1" stop-color="#0A4F4A"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#kg)"/><path d="M25 34 46 9 57 21Z" fill="#fff" fill-opacity=".16"/><path d="M25 34 49 17" stroke="#99D5CF" stroke-width="2.2" stroke-dasharray="1 4.2" stroke-linecap="round" fill="none" opacity="0"/><g fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 13v38"/><path d="M21 34 45 16"/><path d="M26 36c8 2 13 7 17 14"/></g><g fill="#fff"><circle cx="19" cy="13" r="4.4"/><circle cx="19" cy="51" r="4.4"/><circle cx="21" cy="34" r="4.4"/></g><circle cx="47" cy="14.5" r="5.6" fill="#99D5CF"/><circle cx="47" cy="14.5" r="2.3" fill="#0A4F4A"/><circle cx="45" cy="51" r="4.4" fill="#fff"/></svg>KEEL</a><span class="ctx">Learning and savings</span><span class="sim" id="simtag">SIMULATED DATA</span></div>
- <nav class="topnav" aria-label="Main"><a href="/">Dashboard</a><a href="/app/ask">Ask Keel</a><a href="/model" aria-current="page">Learning &amp; savings</a></nav><div class="hdr" style="margin-left:auto"><button class="btn themebtn" type="button" id="themebtn"><span class="ti" aria-hidden="true">◐</span><span class="lbltxt">System</span></button>
+ <nav class="topnav" aria-label="Main"><a href="/">Dashboard</a><a href="/app" class="opt">Upload files</a><a href="/app/scans/latest" class="opt">Latest results</a><a href="/app/ask">Ask Keel</a><a href="/model" aria-current="page">Learning &amp; savings</a></nav><div class="hdr" style="margin-left:auto"><button class="btn themebtn" type="button" id="themebtn"><span class="ti" aria-hidden="true">◐</span><span class="lbltxt">System</span></button>
   <a class="btn" href="./"><span aria-hidden="true">←</span>&nbsp;Dashboard</a><!--AUTH_BTNS--><a class="btn hide-sm" href="./?auth=login">Sign in</a><a class="btn primary" href="./?auth=register">Sign up free</a><!--/AUTH_BTNS--></div>
  <details class="menu" id="menu"><summary><span class="ic" aria-hidden="true">&#9776;</span> Menu</summary>
   <nav class="panel" aria-label="Main menu">
