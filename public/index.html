@@ -568,6 +568,20 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
     '#biz .pill.r{background:rgba(217,45,32,.14);color:#b42318}#biz .pill.g{background:rgba(15,118,110,.14);color:#0f766e}#biz .pill.a{background:rgba(217,119,6,.16);color:#92400e}' +
     'html[data-theme=dark] #biz .pill.r{color:#f97066}html[data-theme=dark] #biz .pill.g{color:#2ed3b7}html[data-theme=dark] #biz .pill.a{color:#fdb022}' +
     '.tag.grow{background:rgba(217,45,32,.14)!important;color:#b42318!important;font-weight:700}html[data-theme=dark] .tag.grow{color:#f97066!important}' +
+    /* ticker, as-of line, movers */
+    '.ticker{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:8px var(--gutter,16px);background:var(--soft);border-bottom:1px solid var(--line)}.ticker::-webkit-scrollbar{display:none}' +
+    '.ticker .tk{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;font-variant-numeric:tabular-nums}' +
+    '.ticker .tk b{font-weight:700}.ticker .tk.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.ticker .up{color:#b42318;font-weight:600}.ticker .dn{color:#0f766e;font-weight:600}.ticker .fl{color:var(--muted)}' +
+    'html[data-theme=dark] .ticker .up{color:#f97066}html[data-theme=dark] .ticker .dn{color:#2ed3b7}' +
+    '.ticker .tlabel{flex:0 0 auto;align-self:center;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding-right:4px}' +
+    '.ticker+.wrap{padding-top:28px!important}' +
+    '.asof{margin:6px 0 12px;font-size:13px;color:var(--muted)}.asof b{color:var(--ink)}' +
+    '.movers{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 14px}@media(max-width:700px){.movers{grid-template-columns:1fr}}' +
+    '.movers .mcol{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}.movers h3{margin:0 0 6px;font-size:16px}.movers .ms{font-size:13px;color:var(--muted);margin:0 0 6px}' +
+    '.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:6px 8px;margin:0 -8px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;cursor:pointer;text-align:left}.mrow:hover{background:var(--soft)}' +
+    '.mrow .mv{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}.mrow .mv small{display:block;font-weight:400;color:var(--muted);font-size:12px}' +
+    '.mrow.up .mv{color:#b42318}.mrow.dn .mv{color:#0f766e}html[data-theme=dark] .mrow.up .mv{color:#f97066}html[data-theme=dark] .mrow.dn .mv{color:#2ed3b7}' +
+    '@media print{.ticker{display:none!important}}' +
     /* findings as cards on phones */
     '@media(max-width:640px){' +
       '#findings .card.scroll{overflow:visible!important;background:none!important;box-shadow:none!important;padding:0!important}' +
@@ -678,6 +692,46 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
     anchor.parentNode.insertBefore(b, anchor);
   }
 
+
+  function movers() {
+    var el = document.getElementById('movers'); if (!el) return;
+    if (S.w < 1) { el.hidden = true; return; }
+    var rows = D.businesses.map(function (b) { var c = snap(b, S.w).k.risk[1], p = snap(b, S.w - 1).k.risk[1]; return {b: b, c: c, d: c - p, r: p ? (c - p) / p * 100 : 0}; });
+    var up = rows.filter(function (r) { return r.d > 0.5; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 3);
+    var dn = rows.filter(function (r) { return r.d < -0.5; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 3);
+    function col(title, sub, list, cls) {
+      return '<div class="mcol"><h3>' + title + '</h3><p class="ms">' + sub + '</p>' + (list.length ? list.map(function (r) {
+        return '<button type="button" class="mrow ' + cls + '" data-act="biz" data-b="' + esc2(r.b) + '"><span><b>' + esc2(r.b) + '</b><br><small class="muted">now up to ' + esc2(money(r.c)) + '</small></span><span class="mv">' + (r.d > 0 ? '&#9650; ' : '&#9660; ') + esc2(money(Math.abs(r.d))) + '<small>' + (r.d > 0 ? '+' : '-') + Math.abs(Math.round(r.r)) + '% vs last week</small></span></button>';
+      }).join('') : '<p class="muted small" style="margin:0">None this week.</p>') + '</div>';
+    }
+    var h = col('Rising fastest', 'Businesses whose revenue at risk grew most since last week. Select one to open it.', up, 'up') + col('Falling fastest', 'Businesses improving most since last week.', dn, 'dn');
+    el.hidden = false; if (el.dataset.sig !== h) { el.innerHTML = h; el.dataset.sig = h; }
+  }
+
+  function ticker() {
+    var t = document.getElementById('ticker');
+    if (!t) {
+      t = document.createElement('div'); t.id = 'ticker'; t.className = 'ticker'; t.setAttribute('role', 'group'); t.setAttribute('aria-label', 'All businesses at a glance');
+      var host = document.querySelector('.secnav') || document.querySelector('header'); if (!host || !host.parentNode) return;
+      host.parentNode.insertBefore(t, host.nextSibling);
+    }
+    var h = '<span class="tlabel">Businesses</span>' + D.businesses.map(function (b) {
+      var c = snap(b, S.w).k.risk[1], p = S.w > 0 ? snap(b, S.w - 1).k.risk[1] : null, d = p == null ? 0 : c - p;
+      var arrow = Math.abs(d) < 0.5 ? '<span class="fl">&#9644;</span>' : d > 0 ? '<span class="up">&#9650; ' + esc2(kmoney(d)) + '</span>' : '<span class="dn">&#9660; ' + esc2(kmoney(-d)) + '</span>';
+      return '<button type="button" class="tk' + (b === S.b ? ' sel' : '') + '" data-act="biz" data-b="' + esc2(b) + '" aria-label="' + esc2(b) + ': up to ' + esc2(money(c)) + ' at risk' + (d ? (d > 0 ? ', up ' : ', down ') + esc2(money(Math.abs(d))) + ' since last week' : '') + '"><b>' + esc2(b) + '</b><span>' + esc2(kmoney(c)) + '</span>' + arrow + '</button>';
+    }).join('');
+    if (t.dataset.sig !== h) { t.innerHTML = h; t.dataset.sig = h; }
+  }
+
+  function asof() {
+    var sub = document.getElementById('sub'); if (!sub) return;
+    var a = document.getElementById('asof');
+    if (!a) { a = document.createElement('p'); a.id = 'asof'; a.className = 'asof'; sub.parentNode.insertBefore(a, sub.nextSibling); }
+    var wk = D.weeks[S.w], total = D.weeks.length;
+    var h = 'Data as of <b>' + esc2(human(wk)) + '</b> (week ' + (S.w + 1) + ' of ' + total + ')' + (S.w < total - 1 ? ' <b>&middot; an earlier week, not the latest</b>' : ' &middot; latest week') + ' &middot; Simulated data';
+    if (a.dataset.sig !== h) { a.innerHTML = h; a.dataset.sig = h; }
+  }
+
   function askbar() {
     if (document.getElementById('askbar')) return;
     var sess = (typeof SESSION !== 'undefined') ? SESSION : null;
@@ -733,7 +787,8 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
       hero = document.createElement('div'); hero.id = 'hero'; hero.className = 'hero'; hero.setAttribute('role', 'group'); hero.setAttribute('aria-label', 'Headline numbers');
       ins = document.createElement('div'); ins.id = 'insights'; ins.className = 'insights';
       leak = document.createElement('div'); leak.id = 'leak'; leak.className = 'leak';
-      ov.insertBefore(hero, anchor); ov.insertBefore(ins, anchor); ov.insertBefore(leak, anchor);
+      var mov = document.createElement('div'); mov.id = 'movers'; mov.className = 'movers';
+      ov.insertBefore(hero, anchor); ov.insertBefore(ins, anchor); ov.insertBefore(mov, anchor); ov.insertBefore(leak, anchor);
       var k = document.getElementById('kpis');
       if (k) { var d = document.createElement('details'); d.className = 'moremeas'; d.innerHTML = '<summary>All measures and what they mean</summary>'; k.parentNode.insertBefore(d, k); d.appendChild(k); }
     }
@@ -801,7 +856,7 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
   function kmoney(v) { return v >= 1000 ? '$' + (v / 1000).toFixed(v >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : '$' + Math.round(v); }
   var TIER = {high: 'most revenue at risk', mid: 'moderate revenue at risk', low: 'lower revenue at risk', clear: 'nothing at risk'};
 
-  function feed() { tiles(); railHtml(); overview(); rings(); fbar(); rowTags(); }
+  function feed() { tiles(); railHtml(); overview(); movers(); ticker(); asof(); rings(); fbar(); rowTags(); }
 
   function tiles() {
     var biz = document.getElementById('biz'), hi = {}, mx = 0;
@@ -875,7 +930,7 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
   }
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest && e.target.closest('.rail [data-act]'); if (!t) return;
+    var t = e.target.closest && e.target.closest('.rail [data-act], .movers [data-act], .ticker [data-act]'); if (!t) return;
     var act = t.dataset.act;
     if (act === 'biz') { S.b = t.dataset.b; S.m = null; S.open.clear(); render(); window.scrollTo({top: 0, behavior: 'smooth'}); }
     else if (act === 'pulse') { var p = document.getElementById('pulse'); if (p) p.scrollIntoView({behavior: 'smooth', block: 'start'}); }
