@@ -532,7 +532,10 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
     '.fbar select{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;max-width:100%}' +
     '.fbar .grow{flex:1 1 auto}.fbar .rbtn{min-height:40px;padding:0 16px}' +
     '@media(min-width:641px){.fbar>div:first-child{display:none}}' +
-    '@media print{.fbar,.askbar{display:none!important}}' +
+    '.hdrexport{flex:none;min-height:40px;padding:0 14px;margin:0 6px 0 auto;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px}.hdrexport:hover{border-color:var(--acc)}' +
+    '.hdrexport+.themetoggle{margin-left:0!important}' +
+    '.hdrexport .lbl{display:none}.hdrexport{padding:0 12px;font-size:18px}' +
+    '@media print{.fbar,.askbar,.hdrexport{display:none!important}}' +
     /* bottom Ask bar */
     'body{padding-bottom:84px}' +
     '.askbar{position:fixed;left:0;right:0;bottom:0;z-index:45;padding:10px var(--gutter,16px) calc(10px + env(safe-area-inset-bottom,0px));pointer-events:none}' +
@@ -604,6 +607,7 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
     var oc = window.chart;
     if (typeof oc === 'function') window.chart = function () { var r = oc.apply(this, arguments); try { chartLabels(); } catch (e) {} return r; };
     askbar();
+    exportBtn();
     feed();
     try { chartLabels(); } catch (e) {}
   }
@@ -649,7 +653,7 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
       bar.innerHTML = '<div><label for="f-biz">Business</label><select id="f-biz"></select></div>' +
         '<div><label for="f-wk">Period</label><select id="f-wk"></select></div>' +
         '<div><label for="f-show">Show</label><select id="f-show"></select></div>' +
-        '<span class="grow"></span><button class="rbtn" type="button" id="f-exp">Export report</button>';
+        '';
       host.parentNode.insertBefore(bar, host);
       D.businesses.forEach(function (b) { bar.querySelector('#f-biz').add(new Option(b, b)); });
       D.weeks.forEach(function (w, i) { bar.querySelector('#f-wk').add(new Option(human(w) + ' (week ' + (i + 1) + ')', i)); });
@@ -658,10 +662,20 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
       bar.querySelector('#f-biz').onchange = function () { S.b = this.value; S.m = null; S.open.clear(); render(); };
       bar.querySelector('#f-wk').onchange = function () { S.w = +this.value; render(); };
       fs.onchange = function () { flt.value = this.value; flt.dispatchEvent(new Event('change', {bubbles: true})); };
-      bar.querySelector('#f-exp').onclick = function () { window.print(); };
     }
     bar.querySelector('#f-biz').value = S.b; bar.querySelector('#f-wk').value = S.w;
     var fl = document.getElementById('flt'); if (fl) bar.querySelector('#f-show').value = fl.value;
+  }
+
+
+  function exportBtn() {
+    if (document.getElementById('hdrexport')) return;
+    var anchor = document.getElementById('daynight') || document.querySelector('.kbar .hdr'); if (!anchor || !anchor.parentNode) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'hdrexport'; b.className = 'hdrexport';
+    b.innerHTML = '<span aria-hidden="true">&#8681;</span><span class="lbl"> Export</span>';
+    b.title = 'Export this view: choose Save as PDF in the print window'; b.setAttribute('aria-label', 'Export report (print or save as PDF)');
+    b.onclick = function () { window.print(); };
+    anchor.parentNode.insertBefore(b, anchor);
   }
 
   function askbar() {
