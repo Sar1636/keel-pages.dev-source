@@ -708,21 +708,6 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
     el.hidden = false; if (el.dataset.sig !== h) { el.innerHTML = h; el.dataset.sig = h; }
   }
 
-  function ticker() {
-    var t = document.getElementById('ticker');
-    if (!t) {
-      t = document.createElement('div'); t.id = 'ticker'; t.className = 'ticker'; t.setAttribute('role', 'group'); t.setAttribute('aria-label', 'All businesses at a glance');
-      var host = document.querySelector('.secnav') || document.querySelector('header'); if (!host || !host.parentNode) return;
-      host.parentNode.insertBefore(t, host.nextSibling);
-    }
-    var h = '<span class="tlabel">Businesses</span>' + D.businesses.map(function (b) {
-      var c = snap(b, S.w).k.risk[1], p = S.w > 0 ? snap(b, S.w - 1).k.risk[1] : null, d = p == null ? 0 : c - p;
-      var arrow = Math.abs(d) < 0.5 ? '<span class="fl">&#9644;</span>' : d > 0 ? '<span class="up">&#9650; ' + esc2(kmoney(d)) + '</span>' : '<span class="dn">&#9660; ' + esc2(kmoney(-d)) + '</span>';
-      return '<button type="button" class="tk' + (b === S.b ? ' sel' : '') + '" data-act="biz" data-b="' + esc2(b) + '" aria-label="' + esc2(b) + ': up to ' + esc2(money(c)) + ' at risk' + (d ? (d > 0 ? ', up ' : ', down ') + esc2(money(Math.abs(d))) + ' since last week' : '') + '"><b>' + esc2(b) + '</b><span>' + esc2(kmoney(c)) + '</span>' + arrow + '</button>';
-    }).join('');
-    if (t.dataset.sig !== h) { t.innerHTML = h; t.dataset.sig = h; }
-  }
-
   function asof() {
     var sub = document.getElementById('sub'); if (!sub) return;
     var a = document.getElementById('asof');
@@ -856,7 +841,7 @@ td.n,th.n,.kpi b,.kpi .v{font-variant-numeric:tabular-nums}
   function kmoney(v) { return v >= 1000 ? '$' + (v / 1000).toFixed(v >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : '$' + Math.round(v); }
   var TIER = {high: 'most revenue at risk', mid: 'moderate revenue at risk', low: 'lower revenue at risk', clear: 'nothing at risk'};
 
-  function feed() { tiles(); railHtml(); overview(); movers(); ticker(); asof(); rings(); fbar(); rowTags(); }
+  function feed() { tiles(); railHtml(); overview(); movers(); asof(); rings(); fbar(); rowTags(); }
 
   function tiles() {
     var biz = document.getElementById('biz'), hi = {}, mx = 0;
