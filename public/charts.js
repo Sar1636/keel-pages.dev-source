@@ -1,0 +1,236 @@
+/* Keel dashboard charts: graphs added to each section, drawn from the data the page already holds (D, S, snap).
+   Loaded after the dashboard script. It hooks render(), so charts follow the selected business and week.
+   Marks are thin, one hue for magnitude, status colours only for status, every chart has a text summary and a table. */
+(function () {
+  'use strict';
+  if (typeof D === 'undefined' || typeof S === 'undefined' || typeof snap !== 'function') return;
+  if (typeof PREVIEW !== 'undefined' && PREVIEW) return;
+
+  var NS = 'http://www.w3.org/2000/svg';
+  var e2 = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
+  var km = function (v) { v = Math.round(v || 0); return v >= 1e6 ? '$' + (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? '$' + (v / 1e3).toFixed(v >= 1e4 ? 0 : 1).replace(/\.0$/, '') + 'k' : '$' + v; };
+  var human2 = function (t) { return String(t).replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); }); };
+  var short = function (t, n) { t = String(t); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+
+  var css = '#hero>div{display:flex;flex-direction:column}#hero .ksp{display:block;width:100%;height:38px;margin-top:auto;flex:none}#hero .ksp,#hero .kprog{margin-top:auto!important}#hero>div>.hs{margin-bottom:8px}#hero .kprog{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;flex:none;margin-bottom:14px}#hero .kprog i{display:block;height:100%;background:var(--acc);border-radius:5px}' +
+    '.kchart{margin:14px 0}.kchart h3{margin:0 0 2px;font-size:16px}.kchart .ksub{margin:0 0 8px;color:var(--muted);font-size:13px}' +
+    '.kchart svg{display:block;width:100%;height:auto;overflow:visible}.kchart svg text{fill:var(--muted);font:12px system-ui,sans-serif}' +
+    '.kchart svg text.ink{fill:var(--ink)}.kchart svg text.b{font-weight:700}.kchart .grid{stroke:var(--line);stroke-width:1}' +
+    '.kchart details{margin-top:8px;font-size:13px}.kchart details summary{cursor:pointer;color:var(--muted)}.kchart table{font-size:13px}' +
+    '.kchart .keyrow{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:6px}.kchart .keyrow i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}' +
+    '.kcmp{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}' +
+    '.kcmp button{font:inherit;color:inherit;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;min-height:44px}' +
+    '.kcmp button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}' +
+    '.kcmp b{display:block;font-size:13px}.kcmp span{font-size:12px;color:var(--muted)}' +
+    '#kc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}#kc-grid .kchart{margin:0}#kc-grid .wide{grid-column:1/-1}@media(max-width:820px){#kc-grid{grid-template-columns:1fr}}' +
+    '.kgauge{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-around}.kgauge figure{margin:0;text-align:center;flex:1 1 150px}.kgauge figcaption{font-size:13px;color:var(--muted)}' +
+    '.ktake{font-weight:600;color:var(--ink);margin:0 0 8px;font-size:14px}' +
+    '#kctip{position:fixed;z-index:200;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:7px;font-size:12px;max-width:280px;line-height:1.35;display:none}' +
+    '.kchart .hit{cursor:pointer}.kchart .hit:focus{outline:2px solid var(--focus);outline-offset:1px}';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  var tip = document.createElement('div'); tip.id = 'kctip'; document.body.appendChild(tip);
+  document.addEventListener('mousemove', function (ev) {
+    var t = ev.target.closest && ev.target.closest('[data-tip]');
+    if (!t) { tip.style.display = 'none'; return; }
+    tip.textContent = t.getAttribute('data-tip'); tip.style.display = 'block';
+    tip.style.left = Math.min(ev.clientX + 14, innerWidth - 290) + 'px'; tip.style.top = (ev.clientY + 16) + 'px';
+  });
+  document.addEventListener('focusin', function (ev) {
+    var t = ev.target.closest && ev.target.closest('[data-tip]');
+    if (!t) return; var r = t.getBoundingClientRect();
+    tip.textContent = t.getAttribute('data-tip'); tip.style.display = 'block'; tip.style.left = Math.min(r.left, innerWidth - 290) + 'px'; tip.style.top = (r.bottom + 6) + 'px';
+  });
+  document.addEventListener('focusout', function () { tip.style.display = 'none'; });
+
+  /* a chart card: created once next to an anchor, then refreshed. Empty html hides it. */
+  function put(id, anchor, where, title, sub, svg, table, extra) {
+    var el = document.getElementById(id), a = typeof anchor === 'string' ? document.getElementById(anchor) : anchor;
+    if (!a) return;
+    if (!svg) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement('div'); el.id = id; el.className = 'card kchart'; a.insertAdjacentElement(where, el); }
+    el.hidden = false;
+    el.innerHTML = '<h3>' + e2(title) + '</h3><p class="ksub">' + sub + '</p>' + svg + (extra || '') +
+      (table ? '<details><summary>Show this chart as a table</summary><div class="scroll">' + table + '</div></details>' : '');
+  }
+  var tbl = function (head, rows) {
+    return '<table><thead><tr>' + head.map(function (h, i) { return '<th scope="col"' + (i ? ' class="n"' : '') + '>' + e2(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td' + (i ? ' class="n"' : '') + '>' + e2(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+  };
+  var svgOpen = function (w, h, label) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + e2(label) + '" preserveAspectRatio="xMidYMid meet">'; };
+  var niceTicks = function (mx, n) { var step = Math.pow(10, Math.floor(Math.log10(mx / n || 1))), m = mx / n / step, f = m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10; step *= f; var out = []; for (var v = 0; v <= mx + 1e-9; v += step) out.push(v); return out; };
+
+  function grid() {
+    var g = document.getElementById('kc-grid'); if (g) return g;
+    var k = document.getElementById('changes') || document.getElementById('kpis'); if (!k) return null;
+    g = document.createElement('div'); g.id = 'kc-grid'; k.insertAdjacentElement('afterend', g); return g;
+  }
+
+  /* 1. Overview: revenue at risk over time, with the low-high range */
+  function riskTrend() {
+    var n = D.weeks.length; if (n < 2) return put('kc-trend', grid(), 'beforeend');
+    var rows = D.snaps[S.b].map(function (x) { return x.k.risk; });
+    var W = 760, H = 230, P = {l: 58, r: 16, t: 14, b: 30}, mx = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1])) * 1.12;
+    var X = function (i) { return P.l + i * (W - P.l - P.r) / (n - 1); }, Y = function (v) { return P.t + (H - P.t - P.b) * (1 - v / mx); };
+    var s = svgOpen(W, H, 'Money that can still be recovered for ' + S.b + ' across ' + n + ' scans, now ' + range(rows[S.w]));
+    niceTicks(mx, 4).forEach(function (v) { s += '<line class="grid" x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text x="' + (P.l - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + km(v) + '</text>'; });
+    var inc = D.incidents[S.b];
+    if (inc) { var i0 = D.weeks.findIndex(function (w) { return w >= inc.week; }); if (i0 >= 0) s += '<rect x="' + X(i0) + '" y="' + P.t + '" width="' + Math.max(X(n - 1) - X(i0), 2) + '" height="' + (H - P.t - P.b) + '" fill="var(--band)"/><text x="' + (X(i0) + 6) + '" y="' + (P.t + 12) + '">Incident starts</text>'; }
+    var top = rows.map(function (r, i) { return X(i) + ',' + Y(r[1]); }), bot = rows.map(function (r, i) { return X(i) + ',' + Y(r[0]); }).reverse();
+    s += '<polygon points="' + top.concat(bot).join(' ') + '" fill="var(--acc)" fill-opacity=".16"/>';
+    s += '<polyline points="' + top.join(' ') + '" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/>';
+    s += '<line x1="' + X(S.w) + '" x2="' + X(S.w) + '" y1="' + P.t + '" y2="' + (H - P.b) + '" stroke="var(--ink)" stroke-dasharray="3 3" opacity=".5"/>' +
+      '<circle cx="' + X(S.w) + '" cy="' + Y(rows[S.w][1]) + '" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>' +
+      '<text class="ink b" x="' + (X(S.w) - 10) + '" y="' + (Y(rows[S.w][0]) + 22) + '" text-anchor="end">' + km(rows[S.w][1]) + ' now</text>';
+    [0, Math.floor((n - 1) / 2), n - 1].forEach(function (i) { s += '<text x="' + X(i) + '" y="' + (H - 8) + '" text-anchor="' + (i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle') + '">' + D.weeks[i] + '</text>'; });
+    rows.forEach(function (r, i) { s += '<rect class="hit" x="' + (X(i) - (W - P.l - P.r) / (n - 1) / 2) + '" y="' + P.t + '" width="' + ((W - P.l - P.r) / (n - 1)) + '" height="' + (H - P.t - P.b) + '" fill="transparent" tabindex="0" role="button" aria-label="Open week ' + D.weeks[i] + '" data-w="' + i + '" data-tip="' + e2(human(D.weeks[i]) + ': ' + range(r) + ' at risk') + '"/>'; });
+    s += '</svg>';
+    var d0 = rows[n - 1][1] - rows[0][1], pk = Math.max.apply(null, rows.map(function (r) { return r[1]; }));
+    var wasT = document.getElementById('kc-trend');
+    put('kc-trend', grid(), 'beforeend', 'Is the money left to recover going up or down?', '<span class="ktake">' + (Math.abs(d0) < 1 ? 'Flat' : d0 > 0 ? 'Up ' + km(d0) : 'Down ' + km(-d0)) + ' since ' + D.weeks[0] + ', peak ' + km(pk) + '.</span> The line is the high estimate; the band runs from low to high. Click a week to open it.', s,
+      tbl(['Week', 'Low', 'High'], rows.map(function (r, i) { return [D.weeks[i], money(r[0]), money(r[1])]; })));
+    var tEl = document.getElementById('kc-trend'); if (tEl) tEl.classList.add('wide');
+  }
+
+  /* 4. Findings: every finding as a dot, records against dollars */
+  function scatter() {
+    var f = snap().f; if (!f.length) return put('kc-scatter', 'h-findings', 'afterend');
+    var W = 760, H = 330, P = {l: 62, r: 20, t: 14, b: 44};
+    var xs = f.map(function (r) { return Math.max(r[1], 1); }), lo = Math.floor(Math.log10(Math.min.apply(null, xs))), hi = Math.max(lo + 1, Math.ceil(Math.log10(Math.max.apply(null, xs))));
+    var my = Math.max.apply(null, f.map(function (r) { return r[5] || 0; }).concat([1])) * 1.12;
+    var X = function (v) { return P.l + (Math.log10(Math.max(v, 1)) - lo) / (hi - lo) * (W - P.l - P.r); }, Y = function (v) { return P.t + (H - P.t - P.b) * (1 - v / my); };
+    var s = svgOpen(W, H, 'Each finding as a dot: records affected (across) and dollars at stake (up). ' + f.length + ' findings.');
+    niceTicks(my, 4).forEach(function (v) { s += '<line class="grid" x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text x="' + (P.l - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + km(v) + '</text>'; });
+    for (var p = lo; p <= hi; p++) { s += '<line class="grid" x1="' + X(Math.pow(10, p)) + '" x2="' + X(Math.pow(10, p)) + '" y1="' + P.t + '" y2="' + (H - P.b) + '"/><text x="' + X(Math.pow(10, p)) + '" y="' + (H - P.b + 16) + '" text-anchor="' + (p === lo ? 'start' : 'middle') + '">' + NUM.format(Math.pow(10, p)) + '</text>'; }
+    s += '<text x="' + (P.l + (W - P.l - P.r) / 2) + '" y="' + (H - 6) + '" text-anchor="middle">Records affected (log scale)</text>' +
+      '<text x="14" y="' + (P.t + (H - P.t - P.b) / 2) + '" text-anchor="middle" transform="rotate(-90 14 ' + (P.t + (H - P.t - P.b) / 2) + ')">Dollars at stake</text>';
+    var order = f.map(function (r, i) { return i; }).sort(function (a, b) { return (f[b][5] || 0) - (f[a][5] || 0); }), lab = {};
+    order.slice(0, 4).forEach(function (i) { if ((f[i][5] || 0) > 0) lab[i] = 1; });
+    f.forEach(function (r, i) {
+      var cx = X(r[1]), cy = Y(r[5] || 0), prob = typeof PROB !== 'undefined' && PROB.has(r[0]);
+      s += '<circle cx="' + cx + '" cy="' + cy + '" r="7" fill="' + (prob ? 'var(--card)' : 'var(--acc)') + '" stroke="var(--acc)" stroke-width="' + (prob ? 2.5 : 2) + '" fill-opacity="' + (prob ? 1 : .85) + '" tabindex="0" data-tip="' + e2(r[2] + ' · ' + NUM.format(r[1]) + ' records · ' + (r[5] ? money(r[5]) + ' at stake' : 'no dollar value')) + '"/>';
+      if (lab[i]) s += '<text class="ink" x="' + (cx + 11 > W - 150 ? cx - 11 : cx + 11) + '" y="' + (cy + 4) + '" text-anchor="' + (cx + 11 > W - 150 ? 'end' : 'start') + '">' + e2(short(human2(r[0]), 26)) + '</text>';
+    });
+    s += '</svg>';
+    put('kc-scatter', 'h-findings', 'afterend', 'What is worth fixing first', 'Dots high and to the right are big in both money and number of records. Hover or focus a dot to read the finding.', s,
+      tbl(['Finding', 'Records', 'Dollars at stake'], f.map(function (r) { return [r[2], NUM.format(r[1]), r[5] ? money(r[5]) : '–']; })),
+      '<div class="keyrow"><span><i style="background:var(--acc)"></i>Rule check</span><span><i style="background:var(--card);border:2px solid var(--acc)"></i>Model prediction</span></div>');
+  }
+
+  /* 5. Fix plan: records per step */
+  function fixBars() {
+    var p = snap().p; if (!p.length) return put('kc-fix', 'h-fix', 'afterend');
+    var mx = Math.max.apply(null, p.map(function (r) { return r[2]; }).concat([1])), W = 760, rowH = 38, P = {l: 270, r: 110, t: 6, b: 6}, H = P.t + rowH * p.length + P.b;
+    var s = svgOpen(W, H, 'Records to fix for each step of the fix plan');
+    p.forEach(function (r, i) {
+      var y = P.t + i * rowH + rowH / 2, w = Math.max(r[2] / mx * (W - P.l - P.r), 3), urgent = /now/i.test(r[0]);
+      s += '<text class="ink" x="' + (P.l - 10) + '" y="' + (y + 4) + '" text-anchor="end">' + e2(short(r[1], 40)) + '</text><g data-tip="' + e2(r[0] + ': ' + r[1] + ' (' + NUM.format(r[2]) + ' records)') + '">' +
+        '<rect x="' + P.l + '" y="' + (y - 7) + '" width="' + w + '" height="14" rx="4" fill="' + (urgent ? 'var(--bad)' : 'var(--acc)') + '"/></g>' +
+        '<text class="ink b" x="' + (P.l + w + 8) + '" y="' + (y + 4) + '">' + NUM.format(r[2]) + '</text><text x="' + (W - 2) + '" y="' + (y + 4) + '" text-anchor="end">' + e2(r[0]) + '</text>';
+    });
+    s += '</svg>';
+    put('kc-fix', 'h-fix', 'afterend', 'Fix plan at a glance', 'Records to fix at each step. Red bars are the steps marked "Act now".', s,
+      tbl(['Step', 'Urgency', 'Records'], p.map(function (r) { return [r[1], r[0], NUM.format(r[2])]; })));
+  }
+
+  /* 6. Portfolio: businesses by week, as a heat map of revenue at risk */
+  function heat() {
+    var bs = D.businesses, n = D.weeks.length; if (bs.length < 2) return put('kc-heat', 'h-portfolio', 'afterend');
+    var order = bs.slice().sort(function (a, b) { return snap(b, S.w).k.risk[1] - snap(a, S.w).k.risk[1]; });
+    var mx = 1; bs.forEach(function (b) { D.snaps[b].forEach(function (x) { mx = Math.max(mx, x.k.risk[1]); }); });
+    var W = 760, rowH = 28, P = {l: 56, r: 12, t: 22, b: 22}, H = P.t + rowH * order.length + P.b, cw = (W - P.l - P.r) / n;
+    var s = svgOpen(W, H, 'Heat map of revenue at risk: ' + order.length + ' businesses by ' + n + ' weeks. Darker means more at risk.');
+    order.forEach(function (b, r) {
+      var y = P.t + r * rowH;
+      s += '<text class="' + (b === S.b ? 'ink b' : '') + '" x="' + (P.l - 8) + '" y="' + (y + rowH / 2 + 4) + '" text-anchor="end">' + e2(b) + '</text>';
+      D.snaps[b].forEach(function (x, i) {
+        var v = x.k.risk[1];
+        s += '<rect class="hit" x="' + (P.l + i * cw + 1) + '" y="' + (y + 1) + '" width="' + Math.max(cw - 2, 1) + '" height="' + (rowH - 2) + '" rx="3" fill="var(--soft)" tabindex="0" role="button" aria-label="Open ' + e2(b) + ' week ' + D.weeks[i] + '" data-b="' + e2(b) + '" data-w="' + i + '" data-tip="' + e2(b + ', ' + human(D.weeks[i]) + ': ' + range(x.k.risk)) + '"/>' +
+          (v > 0 ? '<rect x="' + (P.l + i * cw + 1) + '" y="' + (y + 1) + '" width="' + Math.max(cw - 2, 1) + '" height="' + (rowH - 2) + '" rx="3" fill="var(--acc)" fill-opacity="' + (0.12 + 0.88 * v / mx).toFixed(2) + '" pointer-events="none"/>' : '');
+      });
+    });
+    s += '<rect x="' + (P.l + S.w * cw) + '" y="' + (P.t - 2) + '" width="' + cw + '" height="' + (rowH * order.length + 4) + '" fill="none" stroke="var(--ink)" stroke-width="1.5" rx="3" pointer-events="none"/>';
+    [0, Math.floor((n - 1) / 2), n - 1].forEach(function (i) { s += '<text x="' + (P.l + i * cw + cw / 2) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle') + '">' + D.weeks[i] + '</text>'; });
+    s += '<text x="' + P.l + '" y="12">Less at risk</text><rect x="' + (P.l + 74) + '" y="4" width="90" height="9" rx="4" fill="var(--acc)" fill-opacity=".5"/><text x="' + (P.l + 172) + '" y="12">More at risk (highest: ' + km(mx) + ')</text></svg>';
+    put('kc-heat', 'h-portfolio', 'afterend', 'All businesses, week by week', 'Each cell is one business in one week. Darker means more revenue at risk. The outlined column is the selected week. Click a cell to open it.', s,
+      tbl(['Business'].concat(D.weeks.filter(function (w, i) { return i % Math.ceil(n / 6) === 0; })), order.map(function (b) { return [b].concat(D.snaps[b].filter(function (x, i) { return i % Math.ceil(n / 6) === 0; }).map(function (x) { return km(x.k.risk[1]); })); })));
+  }
+
+  /* 7. Compare: one small line per business on a shared scale */
+  function multiples() {
+    var bs = D.businesses, n = D.weeks.length; if (bs.length < 2 || n < 2) return put('kc-multi', 'h-compare', 'afterend');
+    var mx = 1; bs.forEach(function (b) { D.snaps[b].forEach(function (x) { mx = Math.max(mx, x.k.risk[1]); }); });
+    var cells = bs.map(function (b) {
+      var W = 180, H = 56, X = function (i) { return 2 + i * (W - 4) / (n - 1); }, Y = function (v) { return 4 + (H - 8) * (1 - v / mx); }, rs = D.snaps[b].map(function (x) { return x.k.risk[1]; });
+      var pts = rs.map(function (v, i) { return X(i) + ',' + Y(v); }).join(' ');
+      return '<button type="button" data-b="' + e2(b) + '" aria-pressed="' + (b === S.b) + '" data-tip="' + e2(b + ': ' + range(snap(b, S.w).k.risk) + ' at risk this week') + '"><b>' + e2(b) + '</b>' +
+        '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + e2(b + ' revenue at risk over time') + '"><polyline points="' + pts + '" fill="none" stroke="var(--acc)" stroke-width="1.8" stroke-linejoin="round"/>' +
+        '<line x1="' + X(S.w) + '" x2="' + X(S.w) + '" y1="2" y2="' + (H - 2) + '" stroke="var(--ink)" stroke-dasharray="2 3" opacity=".5"/><circle cx="' + X(S.w) + '" cy="' + Y(rs[S.w]) + '" r="3.5" fill="var(--acc)"/></svg>' +
+        '<span>' + km(rs[S.w]) + ' now</span></button>';
+    }).join('');
+    put('kc-multi', 'h-compare', 'afterend', 'Every business on the same scale', 'Small charts share one vertical scale, so a taller line really is more revenue at risk. Click one to open it.', '<div class="kcmp">' + cells + '</div>',
+      tbl(['Business', 'At risk this week (high)'], bs.map(function (b) { return [b, money(snap(b, S.w).k.risk[1])]; })));
+  }
+
+  /* 8. Compliance: claim clock and money, when the data has them */
+  function clock() {
+    var C = D.compliance, c = C && C.by && C.by[S.b]; if (!c || !c.clock) return put('kc-clock', 'cmpnote', 'afterend');
+    var ks = [['expired', 'Expired', 'var(--bad)'], ['red', 'Under 15 days', 'var(--bad)'], ['amber', '15 to 30 days', 'var(--warn)'], ['green', 'More than 30 days', 'var(--ok)']];
+    var tot = ks.reduce(function (a, k) { return a + (c.clock.counts[k[0]] || 0); }, 0) || 1, W = 760, x = 0;
+    var s = svgOpen(W, 96, 'Claims by days left to lodge: ' + ks.map(function (k) { return k[1] + ' ' + (c.clock.counts[k[0]] || 0); }).join('; '));
+    ks.forEach(function (k, i) {
+      var v = c.clock.counts[k[0]] || 0, w = v / tot * W; if (!v) return;
+      s += '<g data-tip="' + e2(k[1] + ': ' + v + ' claims, ' + money(c.clock.amts[k[0]] || 0)) + '"><rect x="' + (x + 1) + '" y="8" width="' + Math.max(w - 2, 2) + '" height="30" rx="5" fill="' + k[2] + '" fill-opacity="' + (k[0] === 'red' ? .6 : .9) + '"/></g>' +
+        (w > 46 ? '<text x="' + (x + w / 2) + '" y="28" text-anchor="middle" style="fill:#fff;font-weight:700">' + v + '</text>' : '');
+      x += w;
+    });
+    x = 0; ks.forEach(function (k) {
+      var v = c.clock.counts[k[0]] || 0; if (!v) return; var w = v / tot * W;
+      s += '<text class="ink" x="' + x + '" y="60">' + e2(k[1]) + '</text><text x="' + x + '" y="76">' + v + ' claims · ' + km(c.clock.amts[k[0]] || 0) + '</text>'; x += Math.max(w, 120);
+    });
+    s += '</svg>';
+    put('kc-clock', 'cmpnote', 'afterend', 'Claim clock', 'Claims delivered but not lodged, by days left to lodge them.', s,
+      tbl(['Band', 'Claims', 'Dollars'], ks.map(function (k) { return [k[1], c.clock.counts[k[0]] || 0, money(c.clock.amts[k[0]] || 0)]; })));
+  }
+
+  /* 9. Model quality: precision and recall per check */
+  function accDots() {
+    var a = (D.accuracy || []).filter(function (r) { return r.precision != null && r.recall != null && r.labelled > 0; });
+    if (!a.length) return put('kc-acc', 'takeaways', 'afterend');
+    a.sort(function (x, y) { return Math.min(x.precision, x.recall) - Math.min(y.precision, y.recall); });
+    var lo = Math.max(0, Math.floor(Math.min.apply(null, a.map(function (r) { return Math.min(r.precision, r.recall); })) * 20) / 20), W = 760, rowH = 24, P = {l: 210, r: 30, t: 24, b: 28}, H = P.t + rowH * a.length + P.b;
+    var X = function (v) { return P.l + (v - lo) / (1 - lo || 1) * (W - P.l - P.r); };
+    var s = svgOpen(W, H, 'Precision and recall for each of ' + a.length + ' checks, axis from ' + Math.round(lo * 100) + '% to 100%');
+    for (var t = lo; t <= 1.0001; t += (1 - lo) / 4) { s += '<line class="grid" x1="' + X(t) + '" x2="' + X(t) + '" y1="' + P.t + '" y2="' + (H - P.b) + '"/><text x="' + X(t) + '" y="' + (H - 8) + '" text-anchor="middle">' + Math.round(t * 100) + '%</text>'; }
+    s += '<circle cx="' + (P.l) + '" cy="10" r="5" fill="var(--acc)"/><text x="' + (P.l + 10) + '" y="14">Precision</text><circle cx="' + (P.l + 96) + '" cy="10" r="4.5" fill="var(--card)" stroke="var(--acc)" stroke-width="2.5"/><text x="' + (P.l + 106) + '" y="14">Recall</text>';
+    a.forEach(function (r, i) {
+      var y = P.t + i * rowH + rowH / 2;
+      s += '<text class="ink" x="' + (P.l - 10) + '" y="' + (y + 4) + '" text-anchor="end">' + e2(short(human2(r.error_type), 30)) + '</text><line x1="' + X(Math.min(r.precision, r.recall)) + '" x2="' + X(Math.max(r.precision, r.recall)) + '" y1="' + y + '" y2="' + y + '" stroke="var(--line)" stroke-width="3"/>' +
+        '<circle cx="' + X(r.precision) + '" cy="' + y + '" r="5" fill="var(--acc)" tabindex="0" data-tip="' + e2(human2(r.error_type) + ': precision ' + (r.precision * 100).toFixed(1) + '% on ' + r.labelled + ' labelled records') + '"/>' +
+        '<circle cx="' + X(r.recall) + '" cy="' + y + '" r="4.5" fill="var(--card)" stroke="var(--acc)" stroke-width="2.5" tabindex="0" data-tip="' + e2(human2(r.error_type) + ': recall ' + (r.recall * 100).toFixed(1) + '% on ' + r.labelled + ' labelled records') + '"/>';
+    });
+    s += '</svg>';
+    put('kc-acc', 'takeaways', 'afterend', 'How accurate is each check?', 'Checks are sorted with the weakest first. The axis starts at ' + Math.round(lo * 100) + '%, not zero, so small gaps are visible.', s,
+      tbl(['Check', 'Labelled', 'Precision', 'Recall'], a.map(function (r) { return [human2(r.error_type), r.labelled, (r.precision * 100).toFixed(1) + '%', (r.recall * 100).toFixed(1) + '%']; })));
+  }
+
+  /* clicks on chart marks open that business or week */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest && ev.target.closest('.kchart [data-w], .kchart .kcmp button'); if (!t) return;
+    var b = t.getAttribute('data-b'), w = t.getAttribute('data-w');
+    if (b && D.businesses.indexOf(b) >= 0) { S.b = b; S.m = null; if (S.open && S.open.clear) S.open.clear(); }
+    if (w != null && w !== '') S.w = +w;
+    render(); var o = document.getElementById('overview'); if (o) o.scrollIntoView();
+  });
+  document.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('.kchart [data-w]')) { ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', {bubbles: true})); } });
+
+  function all() {
+    [riskTrend, scatter, fixBars, heat, multiples, clock, accDots].forEach(function (fn) { try { fn(); } catch (err) { if (window.console) console.warn('chart', fn.name, err); } });
+  }
+  /* install after the page's own overlays (they wrap render on DOMContentLoaded), so these graphs are drawn last */
+  function install() {
+    var base = window.render;
+    window.render = function () { var r = base.apply(this, arguments); all(); return r; };
+    all();
+  }
+  if (document.readyState === 'complete') install(); else window.addEventListener('load', install);
+})();
