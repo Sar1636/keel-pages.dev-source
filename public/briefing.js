@@ -14,17 +14,15 @@
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode: keep going */ } }
   };
 
-  var ADVCSS = ['live-demo', 'portfolio', 'compare', 'ai', 'evidence', 'quality', 'about'].map(function (i) { return '.secnav a[href="#' + i + '"]'; }).join(',') + '{display:none!important}';
+  var ADVCSS = ['fix', 'cash', 'margin', 'pulse', 'live-demo', 'portfolio', 'compare', 'ai', 'evidence', 'quality', 'about'].map(function (i) { return '.secnav a[href="#' + i + '"]'; }).join(',') + '{display:none!important}';
   var css = document.createElement('style');
   css.textContent =
     '.tabhid{position:relative!important;display:block!important;height:0!important;overflow:hidden!important;visibility:hidden!important;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;border:0!important}' +
     ADVCSS + '.secnav .moresel{flex:0 0 auto;align-self:center;min-height:36px;margin-left:6px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600}' +
     '.secnav .moresel.on{border-color:var(--acc);color:var(--acc)}' +
     
-    '.ctlsum{display:none}details.ctlwrap{margin:0 0 10px}' +
-    'details.ctlwrap>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;list-style:none;font-weight:600}' +
-    'details.ctlwrap>summary::-webkit-details-marker{display:none}details.ctlwrap>summary .ctlsum{display:inline;color:var(--muted);font-weight:500;font-size:13px}details.ctlwrap[open]>summary{margin-bottom:10px}' +
-    'body.hasask{padding-bottom:calc(var(--ask-h,0px) + 12px)}' +
+    'body{padding-bottom:84px}.askbar{display:none!important}.askbar.open{display:block!important;bottom:62px!important}' +
+    '#askfab{position:fixed;right:20px;bottom:18px;z-index:46;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--acc);background:var(--acc);color:var(--card);font:inherit;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.22)}#askfab:focus-visible{outline:3px solid var(--ink);outline-offset:3px}@media print{#askfab{display:none}}' +
     '#fixdlg{width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);border:1px solid var(--line);border-radius:16px;padding:0;background:var(--card);color:var(--ink)}' +
     '#fixdlg::backdrop{background:rgba(10,20,40,.55)}#fixdlg .fx{padding:20px 22px;overflow:auto;max-height:calc(100vh - 28px)}' +
     '#fixdlg h2{margin:0 0 4px;font-size:20px}#fixdlg .fxv{font-size:22px;font-weight:700;margin:6px 0}' +
@@ -40,7 +38,7 @@
     '@media print{.tabhid{all:revert}.ctlwrap>summary,#fixdlg{display:none!important}}';
   document.head.appendChild(css);
 
-  var ADV = [['live-demo', 'Run a live demo scan'], ['portfolio', 'All your businesses'], ['compare', 'Compare'], ['ai', 'AI readiness'], ['evidence', 'Data quality'], ['quality', 'Model quality'], ['about', 'About Keel']];
+  var ADV = [['fix', 'How to fix it'], ['cash', 'Cash flow'], ['margin', 'Your properties'], ['pulse', 'Early warnings'], ['portfolio', 'All your businesses'], ['compare', 'Compare two weeks'], ['live-demo', 'Run a live demo scan'], ['ai', 'AI readiness'], ['evidence', 'Data quality'], ['quality', 'How accurate is Keel?'], ['about', 'About Keel']];
   function say2(t) { if (typeof say === 'function') say(t); }
 
   /* the decisions list (director.js) opens the Fix this panel and jumps between sections */
@@ -143,6 +141,7 @@
     say2((qa('.secnav a').filter(function (a) { return a.getAttribute('href') === '#' + id; })[0] || {textContent: id}).textContent + ' section.');
   }
   function applyTabs() {
+    document.body.setAttribute('data-tab', all ? 'overview' : active);
     sections().forEach(function (s) {
       var hide = !all && s.id !== active;
       s.classList.toggle('tabhid', hide);
@@ -195,20 +194,14 @@
   };
   addEventListener('scroll', function () { if (!all) requestAnimationFrame(paintCurrent); }, {passive: true});
 
-  /* ---------------- phone: keep the first screen short ---------------- */
-  function wrapOne(el, title, sumId) {
-    if (!el || el.closest('details.ctlwrap')) return;
-    var d = document.createElement('details'); d.className = 'ctlwrap';
-    var sm = document.createElement('summary'); sm.innerHTML = '<span>' + title + '</span><span class="ctlsum" id="' + sumId + '"></span>';
-    el.before(d); d.appendChild(sm); d.appendChild(el);
-  }
-  function wrapControls() { wrapOne(q('.controls'), 'Look at another business or week', 'ctlsum'); }
-  function paintCtl() { var e = q('#ctlsum'), e2 = q('#ctlsum2'); if (e) e.textContent = S.b + ' · week ' + (S.w + 1) + ' of ' + D.weeks.length; if (e2) e2.textContent = S.b; }
+  /* ---------------- Ask Keel: a small button that opens the question box, so it never covers the page ---------------- */
   function askPad() {
-    var a = q('.askbar'); if (!a) return;
-    document.body.classList.add('hasask');
-    var set = function () { document.documentElement.style.setProperty('--ask-h', a.offsetHeight + 'px'); };
-    set(); if (window.ResizeObserver) new ResizeObserver(set).observe(a); else addEventListener('resize', set);
+    var a = q('.askbar'); if (!a || q('#askfab')) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'askfab'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'askbar'); b.textContent = 'Ask Keel';
+    document.body.appendChild(b);
+    var set = function (on) { a.classList.toggle('open', on); b.setAttribute('aria-expanded', String(on)); b.textContent = on ? 'Close' : 'Ask Keel'; var i = q('input[type=text]', a); if (on && i) i.focus(); };
+    b.addEventListener('click', function () { set(!a.classList.contains('open')); });
+    a.addEventListener('keydown', function (e) { if (e.key === 'Escape') { set(false); b.focus(); } });
   }
   function fixLabels() {
     qa('button,a').forEach(function (b) {
@@ -218,13 +211,10 @@
   }
 
   /* ---------------- start up, and follow render() ---------------- */
-  function all2() { paintCtl(); }
-  var base = window.render;
-  if (typeof base === 'function') window.render = function () { var r = base.apply(this, arguments); all2(); return r; };
   function init() {
-    wrapControls(); all2(); askPad(); fixLabels();
+    askPad(); fixLabels();
     var tries = 0, t = setInterval(function () {   // structure.js builds the section bar a moment after load
-      tries++; wrapControls(); paintCtl(); var ok = addShowAll();
+      tries++; var ok = addShowAll();
       if (ok || tries > 40) { clearInterval(t); if (ok) applyTabs(); }
     }, 100);
     setTimeout(function () { askPad(); fixLabels(); }, 1500);

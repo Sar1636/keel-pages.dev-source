@@ -22,6 +22,11 @@
   var css = document.createElement('style');
   css.textContent =
     'main#main{grid-template-columns:minmax(0,1fr)!important}main#main>*{grid-column:1!important}#hero,#insights,#leak,.moremeas,.rail,#ticker,.fbar{display:none!important}' +
+    '.controls,.heroact{display:none!important}body:not([data-tab=overview]) :is(#hello,#headline,#sub,#asof){display:none!important}main#main>section>h2,main#main .toolbar h2{font-size:26px!important;margin-bottom:10px!important}#h-overview{display:none}' +
+    '#pick{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:10px 0 0}#pick label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--muted)}#pick select,#pick button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;padding:0 12px}#pick button{cursor:pointer;font-weight:600}#pick .wk{display:flex;gap:6px}#pick :focus-visible{outline:3px solid var(--acc);outline-offset:1px}' +
+    'details.dmore{margin:0 0 16px}details.dmore>summary,details.dsec>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;color:var(--acc);list-style:none}details.dmore>summary::-webkit-details-marker,details.dsec>summary::-webkit-details-marker{display:none}details.dmore>summary::before,details.dsec>summary::before{content:"+";width:24px;height:24px;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;line-height:1;flex:none}details.dmore[open]>summary::before,details.dsec[open]>summary::before{content:"\\2212"}' +
+    'details.dsec{border-top:1px solid var(--line);padding:6px 0}details.dsec h3{margin:0!important;font-size:18px;color:var(--ink)}#smallbtn{margin:12px 0}#ftab:not(.showsm) tr.sm{display:none!important}#compliance:not(.tabhid){display:flex!important;flex-direction:column}#kc-clock{order:3;margin-top:16px}' +
+    '@media(max-width:700px){#ftab th:nth-child(3),#ftab th:nth-child(4),#ftab tr:not(.detail)>td:nth-child(3),#ftab tr:not(.detail)>td:nth-child(4){display:none}#pl{display:none}#needs td[data-l]{display:inline-block!important;margin-right:16px}#needs td[data-l="Worth"]{display:block!important}.duty thead{position:absolute;left:-9999px}.duty tr{display:block;border-top:1px solid var(--line);padding:10px 0}.duty td{display:block;border:0!important;padding:2px 0!important}#pick label{flex:1 1 100%}#pick .wk select{flex:1;min-width:0}main#main>section>h2{font-size:23px!important}}' +
     '#ftab td>.tag:not(.pri):not(.rev):not(.bas){display:none}#hello{margin:0 0 2px;font-size:17px;font-weight:600;color:var(--acc)}#headline{font-size:clamp(24px,3.4vw,34px)!important;line-height:1.2!important;letter-spacing:-.01em}#sub{font-size:18px!important;line-height:1.55!important;color:var(--ink)!important;max-width:68ch!important;margin:6px 0 8px!important}' +
     '.dtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 14px}' +
     '.dt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0}' +
@@ -88,6 +93,49 @@
     }).join('');
   }
 
+  var OPEN = {};
+  /* business and week, as two ordinary pick lists */
+  function pick() {
+    var el = q('#pick'), c = q('.controls'); if (!c) return;
+    if (!el) {
+      el = document.createElement('div'); el.id = 'pick'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Choose what to look at'); c.before(el);
+      el.innerHTML = (D.businesses.length > 1 ? '<label>Business<select id="pb">' + D.businesses.map(function (b) { return '<option>' + esc(b) + '</option>'; }).join('') + '</select></label>' : '') +
+        (D.weeks.length > 1 ? '<label>Week of<span class="wk"><button type="button" id="pp" aria-label="Earlier week">‹</button><select id="pw">' + D.weeks.map(function (w, i) { return '<option value="' + i + '">' + day(w) + (i === D.weeks.length - 1 ? ' (latest)' : '') + '</option>'; }).join('') + '</select><button type="button" id="pn" aria-label="Later week">›</button></span></label><button type="button" id="pl">Play the weeks</button>' : '');
+      el.addEventListener('change', function (e) { if (e.target.id === 'pb') { S.b = e.target.value; S.m = null; S.open.clear(); } if (e.target.id === 'pw') S.w = +e.target.value; render(); });
+      el.addEventListener('click', function (e) { var t = {pp: 'prev', pn: 'next', pl: 'play'}[e.target.id]; if (t) { q('#' + t).click(); setTimeout(pick, 0); } });
+    }
+    if (q('#pb')) q('#pb').value = S.b;
+    if (q('#pw')) { q('#pw').value = S.w; q('#pp').disabled = S.w === 0; q('#pn').disabled = S.w === D.weeks.length - 1; q('#pl').textContent = q('#play').getAttribute('aria-pressed') === 'true' ? 'Pause' : 'Play the weeks'; }
+  }
+  /* trends sit in one fold at the end of Today */
+  function trends() {
+    var t = q('#trends');
+    if (!t) { t = document.createElement('details'); t.id = 'trends'; t.className = 'dmore'; t.innerHTML = '<summary>See how things are changing</summary>'; ov.appendChild(t); }
+    ['#changes', '#movers', '#kc-grid'].forEach(function (x) { var e = q(x); if (e && e.parentNode !== t) t.appendChild(e); });
+  }
+  /* the findings list: small tidy-ups wait behind a button, and the chart comes after the list */
+  function tidyFindings() {
+    var tb = q('#ftab'); if (!tb) return;
+    var low = false, n = 0, filtered = S.q || S.flt !== 'all';
+    [].forEach.call(tb.tBodies[0].rows, function (r) { if (!r.classList.contains('detail')) { low = !filtered && !!r.querySelector('.pri-low'); if (low) n++; } r.classList.toggle('sm', low); });
+    tb.classList.toggle('showsm', !!OPEN.small);
+    var b = q('#smallbtn'); if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'smallbtn'; b.className = 'dbtn'; tb.closest('.card').after(b); b.onclick = function () { OPEN.small = !OPEN.small; tidyFindings(); }; }
+    var cap = q('#fcap'), left = snap().f.length - n; if (cap && n) cap.textContent = plural(left, 'thing') + ' to look at for ' + S.b + ', week of ' + day(D.weeks[S.w]) + '. ' + plural(n, 'small tidy-up') + (OPEN.small ? ' shown at the end.' : ' tucked away below.');
+    b.hidden = !n; b.setAttribute('aria-expanded', String(!!OPEN.small)); b.textContent = OPEN.small ? 'Hide the small tidy-ups' : 'Show ' + plural(n, 'small tidy-up') + ' with no money at stake';
+    var c = q('#kc-scatter'); if (c) { var d = q('#fchart'); if (!d) { d = document.createElement('details'); d.id = 'fchart'; d.className = 'dmore'; d.innerHTML = '<summary>See these on a chart</summary>'; fi.appendChild(d); } if (c.parentNode !== d) d.appendChild(c); }
+  }
+  /* compliance: the duty table stays open, each detail table folds */
+  function foldCompliance() {
+    var box = q('#cmp .cmp'); if (!box || box.querySelector('.dsec')) return;
+    [].slice.call(box.querySelectorAll(':scope > h3')).forEach(function (h) {
+      var d = document.createElement('details'), sm = document.createElement('summary'), k = 'c:' + h.textContent.split(':')[0], n = h.nextSibling, x;
+      d.className = 'dsec'; d.open = !!OPEN[k]; h.before(d); sm.appendChild(h); d.appendChild(sm);
+      while (n && !(n.nodeName === 'H3')) { x = n.nextSibling; d.appendChild(n); n = x; }
+      d.addEventListener('toggle', function () { OPEN[k] = d.open; });
+    });
+    var ck = q('#kc-clock'); if (ck) box.appendChild(ck);
+  }
+
   function overview() {
     var s = snap(), l = s.l, h = '';
     var head = q('#headline'), sub = q('#sub');
@@ -98,25 +146,25 @@
     var hi = q('#hello'); if (!hi && head) { hi = document.createElement('p'); hi.id = 'hello'; head.before(hi); } if (hi) hi.textContent = hello();
     if (sub) sub.textContent = (big && dl.count ? 'The biggest is ' + plural(dl.count, 'shift') + ' worth ' + money(dl.value) + '. ' + (dl.count === 1 ? 'It' : 'The first') + ' must be claimed by ' + day(dl.first) + '. ' : '') +
       (l.recoverable[1] ? who + ' can still bring in up to ' + money(l.recoverable[1]) + ' for work already done.' : 'There is no unbilled work to chase.');
+    h += '<div class="dcard" id="needs"><h3>What needs you</h3><p class="sub">People\'s safety comes first, then anything with a deadline, then the money.' + (last() || !D.compliance || !D.compliance.by[S.b] ? '' : ' Worker, incident and funding items are shown for the latest week only.') + '</p>' +
+      (list.length ? '<div class="dwrap"><table class="dtab stack"><thead><tr><th scope="col">When</th><th scope="col">What to do</th><th scope="col" class="n">Worth</th><th scope="col">Who can help</th><th scope="col">By</th><th scope="col"><span class="sr">Action</span></th></tr></thead><tbody>' +
+        (OPEN.list ? list : list.slice(0, 3)).map(function (x) {
+          return '<tr><td>' + pill(x.level, ICON[x.level] + ' ' + LV[x.level]) + '</td><td><b>' + esc(x.title) + '</b><span class="w">' + esc(x.why) + '</span></td><td class="n" data-l="Worth">' + (x.value ? money(x.value) + '<span class="w">' + esc(x.kind) + '</span>' : '') +
+            '</td><td data-l="Who can help">' + esc(x.owner) + '</td><td data-l="By">' + (x.due ? (x.due <= D.weeks[S.w] ? 'Straight away' : day(x.due)) : '') + '</td><td>' +
+            (x.et ? '<button type="button" class="dbtn" data-fix="' + esc(x.et) + '" aria-label="Show me how: ' + esc(x.title) + '">Show me how</button>' : '<button type="button" class="dbtn" data-goto="' + esc(x.go) + '" aria-label="Take a look: ' + esc(x.title) + '">Take a look</button>') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' + (list.length > 3 ? '<button type="button" class="dbtn" data-list="1" aria-expanded="' + !!OPEN.list + '" style="margin-top:12px">' + (OPEN.list ? 'Show just the first three' : 'Show the other ' + (list.length - 3)) + '</button>' : '') : '<p class="sub" style="margin:0">Nothing needs you this week. Enjoy it.</p>') +
+      '<p class="dnote">"Who can help" is our best guess at the role. You know your team better.</p></div>';
+    h += incidentBox();
     h += '<div class="dtiles">' +
       tile('You could still bring in', range(l.recoverable), 'Work you did but never billed, or billed too low') +
       tile('Claim within 14 days', money(dl.value), dl.count ? plural(dl.count, 'shift') + '. The first runs out ' + day(dl.first) : 'No deadlines close by') +
       tile('People owe you', money(row(l, 'delayed').gross), 'Overdue invoices. Late, not lost') +
       tile('You may need to repay', money(row(l, 'repayment').gross), 'It looks billed twice, or at too high a rate') + '</div>';
     var ch = s.h && s.h.steps, gap = ch ? ch[0].hours - ch[1].hours : null, short = F ? F.funding.filter(function (x) { return x.status === 'short'; }).length : null, v = s.v;
-    h += '<div class="dtiles">' + tile('Urgent', String(crit), crit ? 'First on the list below' : 'Nothing this week', 1) +
+    h += '<details class="dmore" id="morenum"' + (OPEN.morenum ? ' open' : '') + '><summary>More numbers</summary><div class="dtiles">' + tile('Urgent', String(crit), crit ? 'First on your list' : 'Nothing this week', 1) +
       tile('People short of funding', short == null ? 'Not known' : String(short), short == null ? (last() ? 'Needs plan budgets' : 'Shown for the latest week only') : 'Out of ' + F.funding.length + ' we checked', 1) +
       tile('Hours worked, not billed', gap == null ? 'Not known' : NUM.format(Math.round(gap)), gap == null ? 'Needs a roster' : 'Last 13 weeks. Some may just be recent', 1) +
-      tile('Billed since we flagged it', v ? money(v.billed) : 'Not known', v ? money(v.paid) + ' is now marked as paid' : 'Needs two scans', 1) + '</div>';
-    h += incidentBox();
-    h += '<div class="dcard"><h3>What needs you</h3><p class="sub">People\'s safety comes first, then anything with a deadline, then the money.' + (last() || !D.compliance || !D.compliance.by[S.b] ? '' : ' Worker, incident and funding items are shown for the latest week only.') + '</p>' +
-      (list.length ? '<div class="dwrap"><table class="dtab stack"><thead><tr><th scope="col">When</th><th scope="col">What to do</th><th scope="col" class="n">Worth</th><th scope="col">Who can help</th><th scope="col">By</th><th scope="col"><span class="sr">Action</span></th></tr></thead><tbody>' +
-        list.map(function (x) {
-          return '<tr><td>' + pill(x.level, ICON[x.level] + ' ' + LV[x.level]) + '</td><td><b>' + esc(x.title) + '</b><span class="w">' + esc(x.why) + '</span></td><td class="n" data-l="Worth">' + (x.value ? money(x.value) + '<span class="w">' + esc(x.kind) + '</span>' : '') +
-            '</td><td data-l="Who can help">' + esc(x.owner) + '</td><td data-l="By">' + (x.due ? (x.due <= D.weeks[S.w] ? 'Straight away' : day(x.due)) : '') + '</td><td>' +
-            (x.et ? '<button type="button" class="dbtn" data-fix="' + esc(x.et) + '" aria-label="Show me how: ' + esc(x.title) + '">Show me how</button>' : '<button type="button" class="dbtn" data-goto="' + esc(x.go) + '" aria-label="Take a look: ' + esc(x.title) + '">Take a look</button>') + '</td></tr>';
-        }).join('') + '</tbody></table></div>' : '<p class="sub" style="margin:0">Nothing needs you this week. Enjoy it.</p>') +
-      '<p class="dnote">"Who can help" is our best guess at the role. You know your team better.</p></div>';
+      tile('Billed since we flagged it', v ? money(v.billed) : 'Not known', v ? money(v.paid) + ' is now marked as paid' : 'Needs two scans', 1) + '</div></details>';
     if (!SIGNED) h += '<div class="dcard dcta"><div><h3>Want to see this for your own team?</h3><p class="sub" style="margin:0">This is a made-up provider, so click anything you like. You only need an account to check your own records.</p></div><a href="/auth/register">Check my organisation</a></div>';
     exec.innerHTML = h;
   }
@@ -196,14 +244,17 @@
       '<p class="dnote"><b>Assumes:</b> ' + c.assumptions.map(esc).join('. ') + '.</p></div>';
   }
 
-  function paint() { [overview, moneyPage, fundingPage, marginPage, cashPage].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('director', f.name, e); } }); }
+  function paint() { [overview, pick, moneyPage, fundingPage, marginPage, cashPage, trends, tidyFindings, foldCompliance].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('director', f.name, e); } }); }
+  exec.addEventListener('toggle', function (e) { if (e.target.id === 'morenum') OPEN.morenum = e.target.open; }, true);
   document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('button[data-list]')) { OPEN.list = !OPEN.list; overview(); var lb = q('button[data-list]'); if (lb) lb.focus(); return; }
     var b = e.target.closest && e.target.closest('button[data-inc]');
     if (b) { setStatus(b.getAttribute('data-inc'), {s: b.getAttribute('data-to')}); if (b.getAttribute('data-to') === 'open') delete WS.status[stKey(b.getAttribute('data-inc'))]; paint(); if (typeof say === 'function') say('Incident updated.'); }
   });
   window.KeelDirector = {paint: paint};
+  var baseF = window.findings; window.findings = function () { var r = baseF.apply(this, arguments); tidyFindings(); return r; };
   var base = window.render;
   window.render = function () { var r = base.apply(this, arguments); paint(); return r; };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paint); else paint();
-  window.addEventListener('load', paint);
+  window.addEventListener('load', function () { setTimeout(paint, 50); });
 })();
