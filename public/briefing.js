@@ -14,7 +14,7 @@
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode: keep going */ } }
   };
 
-  var ADVCSS = ['fix', 'cash', 'margin', 'pulse', 'live-demo', 'portfolio', 'compare', 'ai', 'evidence', 'quality', 'about'].map(function (i) { return '.secnav a[href="#' + i + '"]'; }).join(',') + '{display:none!important}';
+  var ADVCSS = ['fix', 'funding', 'cash', 'margin', 'pulse', 'live-demo', 'portfolio', 'compare', 'ai', 'evidence', 'quality', 'about'].map(function (i) { return '.secnav a[href="#' + i + '"]'; }).join(',') + '{display:none!important}';
   var css = document.createElement('style');
   css.textContent =
     '.tabhid{position:relative!important;display:block!important;height:0!important;overflow:hidden!important;visibility:hidden!important;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;border:0!important}' +
@@ -43,7 +43,7 @@
     '@media print{.tabhid{all:revert}.ctlwrap>summary,#fixdlg{display:none!important}}';
   document.head.appendChild(css);
 
-  var ADV = [['fix', 'How to fix it'], ['cash', 'Cash flow'], ['margin', 'Your properties'], ['pulse', 'Early warnings'], ['portfolio', 'All your businesses'], ['compare', 'Compare two weeks'], ['live-demo', 'Run a live demo scan'], ['ai', 'AI readiness'], ['evidence', 'Data quality'], ['quality', 'How accurate is Keel?'], ['about', 'About Keel']];
+  var ADV = [['fix', 'How to fix it'], ['pulse', 'Early warnings'], ['portfolio', 'All your businesses'], ['compare', 'Compare two weeks'], ['live-demo', 'Run a live demo scan'], ['ai', 'AI readiness'], ['evidence', 'Data quality'], ['quality', 'How accurate is Keel?'], ['about', 'About Keel'], ['funding', 'Funding (preview)'], ['cash', 'Cash flow (preview)'], ['margin', 'Your properties (preview)']];
   function say2(t) { if (typeof say === 'function') say(t); }
 
   /* the decisions list (director.js) opens the Fix this panel and jumps between sections */
@@ -76,7 +76,7 @@
       dlg.addEventListener('click', function (e) {
         if (e.target === dlg) { dlg.close(); return; }
         if (e.target.closest('[data-close]')) dlg.close();
-        if (e.target.closest('[data-resolve]')) { setStatus(fixEt, {s: 'resolved'}); afterChange('nice work, marked as done'); }
+        if (e.target.closest('[data-resolve]')) { setStatus(fixEt, {s: 'resolved'}); afterChange('nice work, marked as done'); var r0 = snap().f.filter(function (x) { return x[0] === fixEt; })[0]; if (r0 && r0[5] && window.KeelDirector && window.KeelDirector.askReceived) { dlg.close(); setTab('overview'); window.KeelDirector.askReceived(); } }
         if (e.target.closest('[data-open]')) { dlg.close(); openInFindings(fixEt); }
         var sv = e.target.closest('[data-savenote]');
         if (sv) { setStatus(fixEt, {note: q('#fixnote', dlg).value.trim().slice(0, 1000)}); afterChange('note saved'); }
@@ -172,7 +172,7 @@
     });
   }
   var PHONE = matchMedia('(max-width:700px)');
-  var MAIN = [['overview', 'Today'], ['money', 'Money'], ['findings', 'What we found'], ['funding', 'Funding'], ['compliance', 'Compliance']];
+  var MAIN = [['overview', 'Today'], ['money', 'Money'], ['findings', 'What we found'], ['compliance', 'Compliance']];
   /* sections that would be empty for this person's data are left out */
   function has(id) {
     if ((id === 'funding' || id === 'cash' || id === 'margin') && !(D.finance && D.finance.by && D.finance.by[S.b])) return false;
@@ -188,16 +188,16 @@
   }
   /* computers: the other pages open in one grouped panel, each with a line saying what it is for */
   var GROUPS = [
-    ['Look ahead', [['cash', 'Cash flow', 'Your bank balance for 13 weeks'], ['margin', 'Your properties', 'What each house keeps'], ['pulse', 'Early warnings', 'Changes that are not normal for you']]],
-    ['Get it done', [['fix', 'How to fix it', 'Every fix, most urgent first'], ['compare', 'Compare two weeks', 'What got better or worse'], ['portfolio', 'All your businesses', 'For groups with more than one']]],
-    ['Can I trust it?', [['quality', 'How accurate is Keel?', 'Every check, scored'], ['evidence', 'Data quality', 'How complete your records are'], ['ai', 'AI readiness', 'Which automations would be safe']]],
-    ['About', [['live-demo', 'Run a live demo scan', 'Watch Keel check a set of books'], ['about', 'About Keel', 'The people, data and standards'], ['*', '', '']]]
+    ['See the trend', [['pulse', 'Early warnings', 'Changes that are not normal for you'], ['compare', 'Compare two weeks', 'What got better or worse'], ['portfolio', 'All your businesses', 'For groups with more than one']]],
+    ['Get it done', [['fix', 'How to fix it', 'Every fix, most urgent first'], ['live-demo', 'Run a live demo scan', 'Watch Keel check a set of books'], ['*', '', '']]],
+    ['Can I trust it?', [['quality', 'How accurate is Keel?', 'Every check, scored'], ['evidence', 'Data quality', 'How complete your records are'], ['ai', 'AI readiness', 'Which automations would be safe'], ['about', 'About Keel', 'The people, data and standards']]],
+    ['Coming next', [['funding', 'Funding', 'Preview with invented numbers'], ['cash', 'Cash flow', 'Preview with invented numbers'], ['margin', 'Your properties', 'Preview with invented numbers']]]
   ];
   var mb, mp;
   function openMore(on, back) { if (!mb) return; if (on) paintMore(); mp.hidden = !on; mb.setAttribute('aria-expanded', String(on)); if (on) { var f = q('button', mp); if (f) f.focus(); } else if (back) mb.focus(); }
   function paintMore() {
     mp.innerHTML = '<div class="g">' + GROUPS.map(function (g) {
-      return '<div><h3>' + g[0] + '</h3>' + g[1].filter(function (x) { return x[0] === '*' || has(x[0]); }).map(function (x) {
+      var on = g[1].filter(function (x) { return x[0] === '*' || has(x[0]); }); return !on.length ? '' : '<div><h3>' + g[0] + '</h3>' + on.map(function (x) {
         return '<button type="button" data-more="' + x[0] + '"' + (!all && x[0] === active ? ' aria-current="page"' : '') + '><b>' + (x[0] === '*' ? (all ? 'Show one page at a time' : 'Show everything on one page') : x[1]) + '</b><span>' + (x[0] === '*' ? 'For printing, or if you prefer to scroll' : x[2]) + '</span></button>';
       }).join('') + '</div>';
     }).join('') + '</div>';
