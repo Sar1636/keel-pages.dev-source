@@ -21,8 +21,11 @@
     ADVCSS + '.secnav .moresel{flex:0 0 auto;align-self:center;min-height:36px;margin-left:6px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600}' +
     '.secnav .moresel.on{border-color:var(--acc);color:var(--acc)}' +
     
-    'body{padding-bottom:84px}.askbar{display:none!important}.askbar.open{display:block!important;bottom:62px!important}' +
-    '#askfab{position:fixed;right:20px;bottom:18px;z-index:46;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--acc);background:var(--acc);color:var(--card);font:inherit;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.22)}#askfab:focus-visible{outline:3px solid var(--ink);outline-offset:3px}@media print{#askfab{display:none}}' +
+    'body{padding-bottom:24px}.askbar{display:none!important}.askbar.open{display:block!important;bottom:0!important}' +
+    '#askfab{flex:0 0 auto;margin-left:auto;align-self:center;min-height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--acc);background:var(--acc);color:var(--card);font:inherit;font-size:15px;font-weight:600;cursor:pointer}#askfab:focus-visible,.moresel:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}@media print{#askfab{display:none}}' +
+    'body.nofin .secnav a[href="#funding"],body.nocomp .secnav a[href="#compliance"]{display:none!important}' +
+    /* phones: one pick list instead of a strip that runs off the screen, and a shorter header */
+    '@media(max-width:700px){.secnav .in{overflow:visible;gap:10px;padding-top:6px;padding-bottom:6px}.secnav a{display:none!important}.secnav .moresel{flex:1 1 auto;min-width:0;min-height:44px;margin:0;font-size:16px}#askfab{min-height:44px;font-size:16px}.kbar .hdr .searchbtn,.kbar .hdrexport{display:none!important}.kbar .in .brandbox{flex:1 1 auto!important;width:auto!important}.kbar .in .hdr{flex:0 0 auto!important;width:auto!important}}' +
     '#fixdlg{width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);border:1px solid var(--line);border-radius:16px;padding:0;background:var(--card);color:var(--ink)}' +
     '#fixdlg::backdrop{background:rgba(10,20,40,.55)}#fixdlg .fx{padding:20px 22px;overflow:auto;max-height:calc(100vh - 28px)}' +
     '#fixdlg h2{margin:0 0 4px;font-size:20px}#fixdlg .fxv{font-size:22px;font-weight:700;margin:6px 0}' +
@@ -43,11 +46,20 @@
 
   /* the decisions list (director.js) opens the Fix this panel and jumps between sections */
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('#exec button[data-fix]');
+    var b = e.target.closest && e.target.closest('button[data-fix]');
     if (b) openFix(b.getAttribute('data-fix'), b);
-    var t = e.target.closest && e.target.closest('#exec button[data-goto]');
-    if (t) setTab(t.getAttribute('data-goto'), true);
+    var t = e.target.closest && e.target.closest('button[data-goto]');
+    if (t) { setTab(t.getAttribute('data-goto'), true); if (t.dataset.fold) showFold(t.dataset.fold, t.dataset.rec); }
   });
+  function showFold(name, rec) {
+    setTimeout(function () {
+      var d = qa('#cmp details.dsec').filter(function (x) { return x.querySelector('summary').textContent.indexOf(name) === 0; })[0]; if (!d) return;
+      d.open = true; qa('tr.found').forEach(function (r) { r.classList.remove('found'); });
+      var r = rec && qa('tbody tr', d).filter(function (x) { return x.cells[0] && x.cells[0].textContent.trim().split('-').pop() === rec; })[0];
+      if (r) r.classList.add('found');
+      var to = r || d; to.setAttribute('tabindex', '-1'); to.scrollIntoView({block: r ? 'center' : 'start', behavior: reduce() ? 'auto' : 'smooth'}); to.focus({preventScroll: true});
+    }, 60);
+  }
   function paintBrief() { if (window.KeelDirector) window.KeelDirector.paint(); }
 
   /* ---------------- the Fix this panel ---------------- */
@@ -150,26 +162,40 @@
     paintCurrent();
   }
   function paintCurrent() {
-    var ms = q('.moresel'); if (ms) { var a0 = ADV.filter(function (x) { return x[0] === active; })[0]; ms.options[0].textContent = !all && a0 ? 'More: ' + a0[1] : 'More'; ms.classList.toggle('on', !all && !!a0); }
+    var ms = q('.moresel'); if (ms && PHONE.matches) { ms.value = all ? '*' : active; ms.classList.add('on'); } else if (ms) { var a0 = ADV.filter(function (x) { return x[0] === active; })[0]; ms.options[0].textContent = !all && a0 ? 'More: ' + a0[1] : 'More'; ms.classList.toggle('on', !all && !!a0); }
     if (all) return;
     qa('.secnav a').forEach(function (a) {
       var on = a.getAttribute('href') === '#' + active, is = a.hasAttribute('aria-current');
       if (on && !is) a.setAttribute('aria-current', 'true'); else if (!on && is) a.removeAttribute('aria-current');
     });
   }
+  var PHONE = matchMedia('(max-width:700px)');
+  var MAIN = [['overview', 'Today'], ['money', 'Money'], ['findings', 'What we found'], ['funding', 'Funding'], ['compliance', 'Compliance']];
+  /* sections that would be empty for this person's data are left out */
+  function has(id) {
+    if ((id === 'funding' || id === 'cash' || id === 'margin') && !(D.finance && D.finance.by && D.finance.by[S.b])) return false;
+    if (id === 'compliance' && !(D.compliance && D.compliance.by && D.compliance.by[S.b])) return false;
+    return !!q('#' + id);
+  }
+  function fillMore(sel) {
+    var o = function (x) { return has(x[0]) ? '<option value="' + x[0] + '">' + x[1] + '</option>' : ''; };
+    document.body.classList.toggle('nofin', !has('funding')); document.body.classList.toggle('nocomp', !has('compliance'));
+    sel.setAttribute('aria-label', PHONE.matches ? 'Choose a page' : 'More pages');
+    sel.innerHTML = (PHONE.matches ? MAIN.map(o).join('') + '<optgroup label="More">' + ADV.map(o).join('') + '</optgroup>' : '<option value="">More</option>' + ADV.map(o).join('')) +
+      '<option value="*">' + (all ? 'Show one page at a time' : 'Show everything on one page') + '</option>';
+  }
   function addShowAll() {
     nav = q('.secnav .in');
     if (!nav || q('.moresel', nav)) return !!nav;
     var more = document.createElement('select'); more.className = 'moresel'; more.setAttribute('aria-label', 'More sections');
-    more.innerHTML = '<option value="">More</option>' + ADV.map(function (x) { return q('#' + x[0]) ? '<option value="' + x[0] + '">' + x[1] + '</option>' : ''; }).join('') + '<option value="*">Show all sections on one page</option>';
+    fillMore(more); PHONE.addEventListener('change', function () { fillMore(more); paintCurrent(); });
     more.addEventListener('change', function () {
-      var v = more.value; more.value = '';
+      var v = more.value; if (!PHONE.matches) more.value = '';
       if (v === '*') {
-        all = !all; store.set('keel-dash-all', all); applyTabs(); more.options[more.options.length - 1].textContent = all ? 'Show one section at a time' : 'Show all sections on one page';
+        all = !all; store.set('keel-dash-all', all); applyTabs(); fillMore(more); paintCurrent();
         say2(all ? 'Showing all sections on one page.' : 'Showing one section at a time.');
       } else if (v) setTab(v, true);
     });
-    if (all) more.options[more.options.length - 1].textContent = 'Show one section at a time';
     new MutationObserver(paintCurrent).observe(nav, {subtree: true, attributes: true, attributeFilter: ['aria-current']});   // the page's own scroll marker must not override the open tab
     nav.appendChild(more);
     showBtn = more; return true;
@@ -196,9 +222,9 @@
 
   /* ---------------- Ask Keel: a small button that opens the question box, so it never covers the page ---------------- */
   function askPad() {
-    var a = q('.askbar'); if (!a || q('#askfab')) return;
+    var a = q('.askbar'); if (!a || !nav || q('#askfab')) return;
     var b = document.createElement('button'); b.type = 'button'; b.id = 'askfab'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'askbar'); b.textContent = 'Ask Keel';
-    document.body.appendChild(b);
+    nav.appendChild(b);
     var set = function (on) { a.classList.toggle('open', on); b.setAttribute('aria-expanded', String(on)); b.textContent = on ? 'Close' : 'Ask Keel'; var i = q('input[type=text]', a); if (on && i) i.focus(); };
     b.addEventListener('click', function () { set(!a.classList.contains('open')); });
     a.addEventListener('keydown', function (e) { if (e.key === 'Escape') { set(false); b.focus(); } });
@@ -215,7 +241,7 @@
     askPad(); fixLabels();
     var tries = 0, t = setInterval(function () {   // structure.js builds the section bar a moment after load
       tries++; var ok = addShowAll();
-      if (ok || tries > 40) { clearInterval(t); if (ok) applyTabs(); }
+      if (ok || tries > 40) { clearInterval(t); if (ok) { applyTabs(); askPad(); } }
     }, 100);
     setTimeout(function () { askPad(); fixLabels(); }, 1500);
   }

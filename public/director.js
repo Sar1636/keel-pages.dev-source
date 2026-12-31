@@ -25,8 +25,12 @@
     '.controls,.heroact{display:none!important}body:not([data-tab=overview]) :is(#hello,#headline,#sub,#asof){display:none!important}main#main>section>h2,main#main .toolbar h2{font-size:26px!important;margin-bottom:10px!important}#h-overview{display:none}' +
     '#pick{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:10px 0 0}#pick label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--muted)}#pick select,#pick button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;padding:0 12px}#pick button{cursor:pointer;font-weight:600}#pick .wk{display:flex;gap:6px}#pick :focus-visible{outline:3px solid var(--acc);outline-offset:1px}' +
     'details.dmore{margin:0 0 16px}details.dmore>summary,details.dsec>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;color:var(--acc);list-style:none}details.dmore>summary::-webkit-details-marker,details.dsec>summary::-webkit-details-marker{display:none}details.dmore>summary::before,details.dsec>summary::before{content:"+";width:24px;height:24px;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;line-height:1;flex:none}details.dmore[open]>summary::before,details.dsec[open]>summary::before{content:"\\2212"}' +
-    'details.dsec{border-top:1px solid var(--line);padding:6px 0}details.dsec h3{margin:0!important;font-size:18px;color:var(--ink)}#smallbtn{margin:12px 0}#ftab:not(.showsm) tr.sm{display:none!important}#compliance:not(.tabhid){display:flex!important;flex-direction:column}#kc-clock{order:3;margin-top:16px}' +
-    '@media(max-width:700px){#ftab th:nth-child(3),#ftab th:nth-child(4),#ftab tr:not(.detail)>td:nth-child(3),#ftab tr:not(.detail)>td:nth-child(4){display:none}#pl{display:none}#needs td[data-l]{display:inline-block!important;margin-right:16px}#needs td[data-l="Worth"]{display:block!important}.duty thead{position:absolute;left:-9999px}.duty tr{display:block;border-top:1px solid var(--line);padding:10px 0}.duty td{display:block;border:0!important;padding:2px 0!important}#pick label{flex:1 1 100%}#pick .wk select{flex:1;min-width:0}main#main>section>h2{font-size:23px!important}}' +
+    'details.dsec{border-top:1px solid var(--line);padding:6px 0}details.dsec h3{margin:0!important;font-size:18px;color:var(--ink)}#smallbtn{margin:12px 0}#ftab:not(.showsm) tr.sm{display:none!important}#compliance:not(.tabhid){display:flex!important;flex-direction:column}#cmpnote{order:9;margin:20px 0 0!important}' +
+    '.dlink{background:none;border:0;padding:0 2px;min-height:32px;color:var(--acc);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}tr.found>*{background:#fdf0d5!important;color:#3d2a00!important}tr.found:focus{outline:3px solid var(--warn);outline-offset:-3px}' +
+    'ol.dsteps{list-style:none;margin:0;padding:0!important}ol.dsteps li{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:16px 0;margin:0;border-top:1px solid var(--line)}ol.dsteps li:first-child{border-top:0}ol.dsteps b{display:block;font-size:17px;margin:8px 0 2px}ol.dsteps .w{color:var(--muted);font-size:15px;line-height:1.5}' +
+    'main#main :is(.small,caption,.tag,.lbl,.ksub,.cp,.legend,small,th,th button.sort),#asof{font-size:14px!important}main#main :is(td,.toolbar input,.toolbar select,.stsel){font-size:15px}main#main td.small{font-size:15px!important}main#main button.sort{min-height:36px}main#main button.btn{min-height:44px}' +
+    '#kc-clock{display:none!important}ol.dsteps .dbtn{flex:0 0 auto}#ftab th:first-child{width:104px!important}#ftab button.expand{min-width:92px!important;min-height:40px;padding:0 10px}#ftab button.expand::after{content:" Details"}#ftab button.expand[aria-expanded=true]::after{content:" Hide"}#ftab tr:not(.detail)>td:nth-child(2){cursor:pointer}' +
+    '@media(max-width:700px){.dsec .scroll{overflow:visible!important}.dsec table,.dsec tbody,.dsec caption{display:block}.dsec thead{position:absolute;left:-9999px}.dsec tbody tr{display:block;border-top:1px solid var(--line);padding:10px 8px}.dsec tbody td{display:block;border:0!important;padding:2px 0!important;text-align:left!important}.dsec tbody td:first-child{font-weight:600}.dsec tbody td[data-l]:not(:empty)::before{content:attr(data-l) ": ";color:var(--muted);font-weight:400}.dsec tbody td:empty{display:none}#ftab th:nth-child(3),#ftab th:nth-child(4),#ftab tr:not(.detail)>td:nth-child(3),#ftab tr:not(.detail)>td:nth-child(4){display:none}#pl{display:none}#needs tr{padding:16px 0!important}#needs td{padding:4px 0!important}#needs td[data-l="Who can help"],#needs td[data-l="By"]{display:inline!important;font-size:14px;color:var(--muted)}#needs td[data-l="Who can help"]::before,#needs td[data-l="By"]::before{content:none!important}#needs td[data-l="By"]:not(:empty)::before{white-space:pre;content:" \\00b7\\00a0"!important}#needs td .dbtn{width:100%;margin-top:8px;min-height:44px}.duty thead{position:absolute;left:-9999px}.duty tr{display:block;border-top:1px solid var(--line);padding:10px 0}.duty td{display:block;border:0!important;padding:2px 0!important}#pick{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);margin:0}#pick .wk button{display:none}#pick select{width:100%;padding:0 8px}ol.dsteps li{flex-direction:column;align-items:flex-start;gap:10px}#pick .wk select{flex:1;min-width:0}main#main>section>h2{font-size:23px!important}}' +
     '#ftab td>.tag:not(.pri):not(.rev):not(.bas){display:none}#hello{margin:0 0 2px;font-size:17px;font-weight:600;color:var(--acc)}#headline{font-size:clamp(24px,3.4vw,34px)!important;line-height:1.2!important;letter-spacing:-.01em}#sub{font-size:18px!important;line-height:1.55!important;color:var(--ink)!important;max-width:68ch!important;margin:6px 0 8px!important}' +
     '.dtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 14px}' +
     '.dt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0}' +
@@ -94,6 +98,26 @@
   }
 
   var OPEN = {};
+  /* where "Take a look" should land: the right fold, on the right record */
+  function target(x) {
+    var w = /worker (W\d+)/.exec(x.title), i = /incident (I\d+)/.exec(x.title);
+    return w ? ' data-fold="Worker screening" data-rec="' + w[1] + '"' : i ? ' data-fold="Reportable incidents" data-rec="' + i[1] + '"' : '';
+  }
+  var FOLD = {'Worker screening': 'Worker screening', 'Worker orientation': 'Worker screening', 'Incident reporting': 'Reportable incidents', 'Claim evidence': 'Evidence packs', 'Claim details and price limits': 'Before you submit'};
+  /* each step opens the same "Show me how" panel, and uses the same urgency as Today */
+  function steps() {
+    var ol = q('#plan'), s = snap(); if (!ol) return;
+    var RANK = {critical: 0, high: 1, medium: 2, low: 3};
+    var list = s.p.map(function (p) {
+      var f = s.f.filter(function (x) { return D.playbooks[x[0]] && D.playbooks[x[0]].title === p[1]; }).sort(function (a, b) { return RANK[a[8]] - RANK[b[8]]; })[0];
+      return {t: p[1], n: p[2], how: p[3], et: f && f[0], lv: f && f[8] || 'low'};
+    }).sort(function (a, b) { return RANK[a.lv] - RANK[b.lv]; });
+    ol.className = 'dsteps';
+    ol.innerHTML = list.map(function (x) {
+      return '<li><div>' + pill(x.lv, ICON[x.lv] + ' ' + LV[x.lv]) + '<b>' + esc(x.t) + '</b><span class="w">Start here: ' + esc(x.how) + '</span></div>' + (x.et ? '<button type="button" class="dbtn" data-fix="' + esc(x.et) + '" aria-label="Show me how: ' + esc(x.t) + '">Show me how</button>' : '') + '</li>';
+    }).join('');
+    var c = q('#kc-fix'); if (c) c.remove();
+  }
   /* business and week, as two ordinary pick lists */
   function pick() {
     var el = q('#pick'), c = q('.controls'); if (!c) return;
@@ -133,7 +157,16 @@
       while (n && !(n.nodeName === 'H3')) { x = n.nextSibling; d.appendChild(n); n = x; }
       d.addEventListener('toggle', function () { OPEN[k] = d.open; });
     });
-    var ck = q('#kc-clock'); if (ck) box.appendChild(ck);
+    var ck = q('#kc-clock'); if (ck) ck.remove();                      // the same numbers are in the Claim clock fold
+    [].forEach.call(box.querySelectorAll('.duty tbody tr'), function (r) {
+      var n = r.cells[0].textContent.trim(); if (!FOLD[n]) return;
+      r.cells[2].insertAdjacentHTML('beforeend', ' <button type="button" class="dlink" data-goto="compliance" data-fold="' + FOLD[n] + '" aria-label="See the records: ' + esc(n) + '">See the records</button>');
+    });
+    [].forEach.call(box.querySelectorAll('.dsec table'), function (t) {     // on phones each row becomes a small card, so it needs its headings
+      var hd = [].map.call(t.querySelectorAll('thead th'), function (h) { return h.textContent.trim(); });
+      [].forEach.call(t.querySelectorAll('tbody tr'), function (r) { [].forEach.call(r.cells, function (c, i) { if (i) c.dataset.l = hd[i] || ''; }); });
+    });
+    var nt = q('#cmpnote'); if (nt && comp) comp.appendChild(nt);
   }
 
   function overview() {
@@ -151,7 +184,7 @@
         (OPEN.list ? list : list.slice(0, 3)).map(function (x) {
           return '<tr><td>' + pill(x.level, ICON[x.level] + ' ' + LV[x.level]) + '</td><td><b>' + esc(x.title) + '</b><span class="w">' + esc(x.why) + '</span></td><td class="n" data-l="Worth">' + (x.value ? money(x.value) + '<span class="w">' + esc(x.kind) + '</span>' : '') +
             '</td><td data-l="Who can help">' + esc(x.owner) + '</td><td data-l="By">' + (x.due ? (x.due <= D.weeks[S.w] ? 'Straight away' : day(x.due)) : '') + '</td><td>' +
-            (x.et ? '<button type="button" class="dbtn" data-fix="' + esc(x.et) + '" aria-label="Show me how: ' + esc(x.title) + '">Show me how</button>' : '<button type="button" class="dbtn" data-goto="' + esc(x.go) + '" aria-label="Take a look: ' + esc(x.title) + '">Take a look</button>') + '</td></tr>';
+            (x.et ? '<button type="button" class="dbtn" data-fix="' + esc(x.et) + '" aria-label="Show me how: ' + esc(x.title) + '">Show me how</button>' : '<button type="button" class="dbtn" data-goto="' + esc(x.go) + '"' + target(x) + ' aria-label="Take a look: ' + esc(x.title) + '">Take a look</button>') + '</td></tr>';
         }).join('') + '</tbody></table></div>' + (list.length > 3 ? '<button type="button" class="dbtn" data-list="1" aria-expanded="' + !!OPEN.list + '" style="margin-top:12px">' + (OPEN.list ? 'Show just the first three' : 'Show the other ' + (list.length - 3)) + '</button>' : '') : '<p class="sub" style="margin:0">Nothing needs you this week. Enjoy it.</p>') +
       '<p class="dnote">"Who can help" is our best guess at the role. You know your team better.</p></div>';
     h += incidentBox();
@@ -244,12 +277,15 @@
       '<p class="dnote"><b>Assumes:</b> ' + c.assumptions.map(esc).join('. ') + '.</p></div>';
   }
 
-  function paint() { [overview, pick, moneyPage, fundingPage, marginPage, cashPage, trends, tidyFindings, foldCompliance].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('director', f.name, e); } }); }
+  function paint() { [overview, pick, moneyPage, fundingPage, marginPage, cashPage, trends, tidyFindings, foldCompliance, steps].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('director', f.name, e); } }); }
   exec.addEventListener('toggle', function (e) { if (e.target.id === 'morenum') OPEN.morenum = e.target.open; }, true);
   document.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('button[data-list]')) { OPEN.list = !OPEN.list; overview(); var lb = q('button[data-list]'); if (lb) lb.focus(); return; }
     var b = e.target.closest && e.target.closest('button[data-inc]');
     if (b) { setStatus(b.getAttribute('data-inc'), {s: b.getAttribute('data-to')}); if (b.getAttribute('data-to') === 'open') delete WS.status[stKey(b.getAttribute('data-inc'))]; paint(); if (typeof say === 'function') say('Incident updated.'); }
+  });
+  if (q('#ftab')) q('#ftab').addEventListener('click', function (e) {          // the whole description opens the row, not only the small button
+    var c = e.target.closest('tr:not(.detail)>td:nth-child(2)'); if (c && !String(getSelection())) c.parentNode.querySelector('button.expand').click();
   });
   window.KeelDirector = {paint: paint};
   var baseF = window.findings; window.findings = function () { var r = baseF.apply(this, arguments); tidyFindings(); return r; };

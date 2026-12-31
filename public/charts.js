@@ -81,12 +81,12 @@
     s += '<line x1="' + X(S.w) + '" x2="' + X(S.w) + '" y1="' + P.t + '" y2="' + (H - P.b) + '" stroke="var(--ink)" stroke-dasharray="3 3" opacity=".5"/>' +
       '<circle cx="' + X(S.w) + '" cy="' + Y(rows[S.w][1]) + '" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>' +
       '<text class="ink b" x="' + (X(S.w) - 10) + '" y="' + (Y(rows[S.w][0]) + 22) + '" text-anchor="end">' + km(rows[S.w][1]) + ' now</text>';
-    [0, Math.floor((n - 1) / 2), n - 1].forEach(function (i) { s += '<text x="' + X(i) + '" y="' + (H - 8) + '" text-anchor="' + (i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle') + '">' + D.weeks[i] + '</text>'; });
+    [0, Math.floor((n - 1) / 2), n - 1].forEach(function (i) { s += '<text x="' + X(i) + '" y="' + (H - 8) + '" text-anchor="' + (i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle') + '">' + human(D.weeks[i]) + '</text>'; });
     rows.forEach(function (r, i) { s += '<rect class="hit" x="' + (X(i) - (W - P.l - P.r) / (n - 1) / 2) + '" y="' + P.t + '" width="' + ((W - P.l - P.r) / (n - 1)) + '" height="' + (H - P.t - P.b) + '" fill="transparent" tabindex="0" role="button" aria-label="Open week ' + D.weeks[i] + '" data-w="' + i + '" data-tip="' + e2(human(D.weeks[i]) + ': ' + range(r) + ' at risk') + '"/>'; });
     s += '</svg>';
     var d0 = rows[n - 1][1] - rows[0][1], pk = Math.max.apply(null, rows.map(function (r) { return r[1]; }));
     var wasT = document.getElementById('kc-trend');
-    put('kc-trend', grid(), 'beforeend', 'Is the unbilled money going up or down?', '<span class="ktake">' + (Math.abs(d0) < 1 ? 'Flat' : d0 > 0 ? 'Up ' + km(d0) : 'Down ' + km(-d0)) + ' since ' + D.weeks[0] + ', peak ' + km(pk) + '.</span> The line is the high estimate; the band runs from low to high. Click a week to open it.', s,
+    put('kc-trend', grid(), 'beforeend', 'Is the unbilled money going up or down?', '<span class="ktake">' + (Math.abs(d0) < 1 ? 'Flat' : d0 > 0 ? 'Up ' + km(d0) : 'Down ' + km(-d0)) + ' since ' + human(D.weeks[0]) + ', peak ' + km(pk) + '.</span> The line is the high estimate; the band runs from low to high. Click a week to open it.', s,
       tbl(['Week', 'Low', 'High'], rows.map(function (r, i) { return [D.weeks[i], money(r[0]), money(r[1])]; })));
     var tEl = document.getElementById('kc-trend'); if (tEl) tEl.classList.add('wide');
   }
@@ -149,7 +149,7 @@
       });
     });
     s += '<rect x="' + (P.l + S.w * cw) + '" y="' + (P.t - 2) + '" width="' + cw + '" height="' + (rowH * order.length + 4) + '" fill="none" stroke="var(--ink)" stroke-width="1.5" rx="3" pointer-events="none"/>';
-    [0, Math.floor((n - 1) / 2), n - 1].forEach(function (i) { s += '<text x="' + (P.l + i * cw + cw / 2) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle') + '">' + D.weeks[i] + '</text>'; });
+    [0, Math.floor((n - 1) / 2), n - 1].forEach(function (i) { s += '<text x="' + (P.l + i * cw + cw / 2) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle') + '">' + human(D.weeks[i]) + '</text>'; });
     s += '<text x="' + P.l + '" y="12">Less at risk</text><rect x="' + (P.l + 74) + '" y="4" width="90" height="9" rx="4" fill="var(--acc)" fill-opacity=".5"/><text x="' + (P.l + 172) + '" y="12">More at risk (highest: ' + km(mx) + ')</text></svg>';
     put('kc-heat', document.querySelector('#portfolio .toolbar'), 'afterend', 'All businesses, week by week', 'Each cell is one business in one week. Darker means more revenue at risk. The outlined column is the selected week. Click a cell to open it.', s,
       tbl(['Business'].concat(D.weeks.filter(function (w, i) { return i % Math.ceil(n / 6) === 0; })), order.map(function (b) { return [b].concat(D.snaps[b].filter(function (x, i) { return i % Math.ceil(n / 6) === 0; }).map(function (x) { return km(x.k.risk[1]); })); })));
