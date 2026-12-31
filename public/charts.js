@@ -157,7 +157,7 @@
 
   /* 7. Compare: one small line per business on a shared scale */
   function multiples() {
-    var bs = D.businesses, n = D.weeks.length; if (bs.length < 2 || n < 2) return put('kc-multi', 'h-compare', 'afterend');
+    var bs = D.businesses, n = D.weeks.length; if (bs.length < 2 || n < 2) return put('kc-multi', document.querySelector('#compare .toolbar'), 'afterend');
     var mx = 1; bs.forEach(function (b) { D.snaps[b].forEach(function (x) { mx = Math.max(mx, x.k.risk[1]); }); });
     var cells = bs.map(function (b) {
       var W = 180, H = 56, X = function (i) { return 2 + i * (W - 4) / (n - 1); }, Y = function (v) { return 4 + (H - 8) * (1 - v / mx); }, rs = D.snaps[b].map(function (x) { return x.k.risk[1]; });
@@ -167,7 +167,7 @@
         '<line x1="' + X(S.w) + '" x2="' + X(S.w) + '" y1="2" y2="' + (H - 2) + '" stroke="var(--ink)" stroke-dasharray="2 3" opacity=".5"/><circle cx="' + X(S.w) + '" cy="' + Y(rs[S.w]) + '" r="3.5" fill="var(--acc)"/></svg>' +
         '<span>' + km(rs[S.w]) + ' now</span></button>';
     }).join('');
-    put('kc-multi', 'h-compare', 'afterend', 'Every business on the same scale', 'Small charts share one vertical scale, so a taller line really is more revenue at risk. Click one to open it.', '<div class="kcmp">' + cells + '</div>',
+    put('kc-multi', document.querySelector('#compare .toolbar'), 'afterend', 'Every business on the same scale', 'Small charts share one vertical scale, so a taller line really is more revenue at risk. Click one to open it.', '<div class="kcmp">' + cells + '</div>',
       tbl(['Business', 'At risk this week (high)'], bs.map(function (b) { return [b, money(snap(b, S.w).k.risk[1])]; })));
   }
 
