@@ -9,7 +9,7 @@
   var NS = 'http://www.w3.org/2000/svg';
   var e2 = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
   var km = function (v) { v = Math.round(v || 0); return v >= 1e6 ? '$' + (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? '$' + (v / 1e3).toFixed(v >= 1e4 ? 0 : 1).replace(/\.0$/, '') + 'k' : '$' + v; };
-  var human2 = function (t) { return String(t).replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); }); };
+  var human2 = function (t) { return LABEL(String(t)); };   // the page's own plain names
   var short = function (t, n) { t = String(t); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 
   var css = '#hero>div{display:flex;flex-direction:column}#hero .ksp{display:block;width:100%;height:38px;margin-top:auto;flex:none}#hero .ksp,#hero .kprog{margin-top:auto!important}#hero>div>.hs{margin-bottom:8px}#hero .kprog{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;flex:none;margin-bottom:14px}#hero .kprog i{display:block;height:100%;background:var(--acc);border-radius:5px}' +
@@ -86,7 +86,7 @@
     s += '</svg>';
     var d0 = rows[n - 1][1] - rows[0][1], pk = Math.max.apply(null, rows.map(function (r) { return r[1]; }));
     var wasT = document.getElementById('kc-trend');
-    put('kc-trend', grid(), 'beforeend', 'Is the money left to recover going up or down?', '<span class="ktake">' + (Math.abs(d0) < 1 ? 'Flat' : d0 > 0 ? 'Up ' + km(d0) : 'Down ' + km(-d0)) + ' since ' + D.weeks[0] + ', peak ' + km(pk) + '.</span> The line is the high estimate; the band runs from low to high. Click a week to open it.', s,
+    put('kc-trend', grid(), 'beforeend', 'Is the unbilled money going up or down?', '<span class="ktake">' + (Math.abs(d0) < 1 ? 'Flat' : d0 > 0 ? 'Up ' + km(d0) : 'Down ' + km(-d0)) + ' since ' + D.weeks[0] + ', peak ' + km(pk) + '.</span> The line is the high estimate; the band runs from low to high. Click a week to open it.', s,
       tbl(['Week', 'Low', 'High'], rows.map(function (r, i) { return [D.weeks[i], money(r[0]), money(r[1])]; })));
     var tEl = document.getElementById('kc-trend'); if (tEl) tEl.classList.add('wide');
   }
@@ -134,7 +134,7 @@
 
   /* 6. Portfolio: businesses by week, as a heat map of revenue at risk */
   function heat() {
-    var bs = D.businesses, n = D.weeks.length; if (bs.length < 2) return put('kc-heat', 'h-portfolio', 'afterend');
+    var bs = D.businesses, n = D.weeks.length; if (bs.length < 2) return put('kc-heat', document.querySelector('#portfolio .toolbar'), 'afterend');
     var order = bs.slice().sort(function (a, b) { return snap(b, S.w).k.risk[1] - snap(a, S.w).k.risk[1]; });
     var mx = 1; bs.forEach(function (b) { D.snaps[b].forEach(function (x) { mx = Math.max(mx, x.k.risk[1]); }); });
     var W = 760, rowH = 28, P = {l: 56, r: 12, t: 22, b: 22}, H = P.t + rowH * order.length + P.b, cw = (W - P.l - P.r) / n;
@@ -151,7 +151,7 @@
     s += '<rect x="' + (P.l + S.w * cw) + '" y="' + (P.t - 2) + '" width="' + cw + '" height="' + (rowH * order.length + 4) + '" fill="none" stroke="var(--ink)" stroke-width="1.5" rx="3" pointer-events="none"/>';
     [0, Math.floor((n - 1) / 2), n - 1].forEach(function (i) { s += '<text x="' + (P.l + i * cw + cw / 2) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle') + '">' + D.weeks[i] + '</text>'; });
     s += '<text x="' + P.l + '" y="12">Less at risk</text><rect x="' + (P.l + 74) + '" y="4" width="90" height="9" rx="4" fill="var(--acc)" fill-opacity=".5"/><text x="' + (P.l + 172) + '" y="12">More at risk (highest: ' + km(mx) + ')</text></svg>';
-    put('kc-heat', 'h-portfolio', 'afterend', 'All businesses, week by week', 'Each cell is one business in one week. Darker means more revenue at risk. The outlined column is the selected week. Click a cell to open it.', s,
+    put('kc-heat', document.querySelector('#portfolio .toolbar'), 'afterend', 'All businesses, week by week', 'Each cell is one business in one week. Darker means more revenue at risk. The outlined column is the selected week. Click a cell to open it.', s,
       tbl(['Business'].concat(D.weeks.filter(function (w, i) { return i % Math.ceil(n / 6) === 0; })), order.map(function (b) { return [b].concat(D.snaps[b].filter(function (x, i) { return i % Math.ceil(n / 6) === 0; }).map(function (x) { return km(x.k.risk[1]); })); })));
   }
 

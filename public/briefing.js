@@ -40,7 +40,7 @@
     '@media print{.tabhid{all:revert}.ctlwrap>summary,#fixdlg{display:none!important}}';
   document.head.appendChild(css);
 
-  var ADV = [['live-demo', 'Run a live demo scan'], ['portfolio', 'All businesses'], ['compare', 'Compare'], ['ai', 'AI readiness'], ['evidence', 'Data quality'], ['quality', 'Model quality'], ['about', 'About Keel']];
+  var ADV = [['live-demo', 'Run a live demo scan'], ['portfolio', 'All your businesses'], ['compare', 'Compare'], ['ai', 'AI readiness'], ['evidence', 'Data quality'], ['quality', 'Model quality'], ['about', 'About Keel']];
   function say2(t) { if (typeof say === 'function') say(t); }
 
   /* the decisions list (director.js) opens the Fix this panel and jumps between sections */
@@ -64,7 +64,7 @@
       dlg.addEventListener('click', function (e) {
         if (e.target === dlg) { dlg.close(); return; }
         if (e.target.closest('[data-close]')) dlg.close();
-        if (e.target.closest('[data-resolve]')) { setStatus(fixEt, {s: 'resolved'}); afterChange('marked resolved'); }
+        if (e.target.closest('[data-resolve]')) { setStatus(fixEt, {s: 'resolved'}); afterChange('nice work, marked as done'); }
         if (e.target.closest('[data-open]')) { dlg.close(); openInFindings(fixEt); }
         var sv = e.target.closest('[data-savenote]');
         if (sv) { setStatus(fixEt, {note: q('#fixnote', dlg).value.trim().slice(0, 1000)}); afterChange('note saved'); }
@@ -86,7 +86,7 @@
   }
   function progress() {
     var boxes = qa('input[data-step]', dlg), done = boxes.filter(function (b) { return b.checked; }).length, p = q('#fixprog', dlg);
-    if (p) p.textContent = boxes.length ? done + ' of ' + boxes.length + ' steps done' : '';
+    if (p) p.textContent = boxes.length ? done + ' of ' + boxes.length + ' done' + (done === boxes.length ? '. Great, that is all of them.' : done ? '. Keep going.' : '') : '';
   }
   function paintFix(keepScroll) {
     var s = snap(), f = s.f.filter(function (x) { return x[0] === fixEt; })[0];
@@ -95,7 +95,7 @@
     var steps = pb && pb.steps ? pb.steps : [];
     var h = '<div class="fx"><h2 id="fixh" tabindex="-1">' + esc(LABEL(fixEt)) + '</h2>' +
       '<p style="margin:0;color:var(--muted)">' + esc(S.b) + ' · week of ' + esc(human(D.weeks[S.w])) + '</p>' +
-      '<div class="fxv">' + (f[5] ? 'Up to ' + esc(money(f[5])) + ' at stake' : 'No dollar value') + ' · ' + esc(NUM.format(f[1])) + ' records</div>' +
+      '<div class="fxv">' + (f[5] ? 'Up to ' + esc(money(f[5])) + ' to sort out' : 'No money at stake') + ' · ' + esc(NUM.format(f[1])) + ' records</div>' +
       '<p style="margin:0 0 10px">' + esc(f[2]) + '</p>' +
       '<h3 style="margin:14px 0 4px;font-size:16px">' + (pb ? esc(pb.title) : 'Steps') + '</h3>';
     if (steps.length) {
@@ -104,17 +104,17 @@
         return '<li><label><input type="checkbox" data-step="' + esc(k) + '"' + (done[k] ? ' checked' : '') + '><span>' + esc(x) + '</span></label></li>';
       }).join('') + '</ul><p class="small" id="fixprog" style="margin:0;color:var(--muted)"></p>' +
         (pb.reviewed ? '<p class="small" style="margin:4px 0 0;color:var(--muted)">Playbook status: ' + esc(pb.reviewed) + '</p>' : '');
-    } else h += '<p style="margin:0;color:var(--muted)">There is no playbook for this check yet. Open it in Findings to read how Keel flagged it.</p>';
-    h += '<div style="margin-top:16px"><label for="fixst" style="font-weight:600">Your status</label><br>' +
+    } else h += '<p style="margin:0;color:var(--muted)">We don\'t have steps for this one yet. Open the detail to see what we spotted.</p>';
+    h += '<div style="margin-top:16px"><label for="fixst" style="font-weight:600">How is it going?</label><br>' +
       '<select id="fixst">' + STATUSES.map(function (x) { return '<option value="' + x[0] + '"' + (st.s === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>' +
-      '<div style="margin-top:12px"><label for="fixnote" style="font-weight:600">Your note <span style="font-weight:400;color:var(--muted)">(only you can see it)</span></label>' +
+      '<div style="margin-top:12px"><label for="fixnote" style="font-weight:600">Leave yourself a note <span style="font-weight:400;color:var(--muted)">(only you can see it)</span></label>' +
       '<textarea id="fixnote" rows="2" maxlength="1000">' + esc(st.note || '') + '</textarea>' +
       '<button type="button" class="fxb" data-savenote style="margin-top:6px">Save note</button></div>' +
-      '<div class="fxrow"><button type="button" class="fxb p" data-resolve>Mark resolved</button>' +
-      '<button type="button" class="fxb" data-open>Show in findings</button>' +
-      '<a class="fxb" href="/app/scans/latest">See the records on Latest results</a>' +
+      '<div class="fxrow"><button type="button" class="fxb p" data-resolve>It\'s done</button>' +
+      '<button type="button" class="fxb" data-open>See more detail</button>' +
+      '<a class="fxb" href="/app/scans/latest">See the records</a>' +
       '<button type="button" class="fxb" data-close>Close</button></div>' +
-      '<p class="small" style="margin:12px 0 0;color:var(--muted)">Keel only reads your data. These steps are for you or your bookkeeper to carry out. Keel never changes records or submits claims.</p></div>';
+      '<p class="small" style="margin:12px 0 0;color:var(--muted)">Keel only looks, it never touches your records or sends claims. These steps are for you or your bookkeeper.</p></div>';
     var sc = dlg.firstElementChild ? dlg.firstElementChild.scrollTop : 0;
     dlg.innerHTML = h; progress();
     if (keepScroll && dlg.firstElementChild) dlg.firstElementChild.scrollTop = sc;
@@ -202,7 +202,7 @@
     var sm = document.createElement('summary'); sm.innerHTML = '<span>' + title + '</span><span class="ctlsum" id="' + sumId + '"></span>';
     el.before(d); d.appendChild(sm); d.appendChild(el);
   }
-  function wrapControls() { wrapOne(q('.controls'), 'Change business or week', 'ctlsum'); }
+  function wrapControls() { wrapOne(q('.controls'), 'Look at another business or week', 'ctlsum'); }
   function paintCtl() { var e = q('#ctlsum'), e2 = q('#ctlsum2'); if (e) e.textContent = S.b + ' · week ' + (S.w + 1) + ' of ' + D.weeks.length; if (e2) e2.textContent = S.b; }
   function askPad() {
     var a = q('.askbar'); if (!a) return;

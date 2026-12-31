@@ -5,7 +5,14 @@
   if (typeof D === 'undefined' || typeof S === 'undefined' || typeof snap !== 'function') return;
   if (typeof PREVIEW !== 'undefined' && PREVIEW) return;
   var q = function (s, r) { return (r || document).querySelector(s); };
-  var LV = {critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low'};
+  var LV = {critical: 'Urgent', high: 'Soon', medium: 'Can wait', low: 'Small'};
+  var WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+  var word = function (n) { return WORDS[n] || String(n); };
+  function hello() {
+    var h = new Date().getHours(), n = SIGNED && SESSION.name ? String(SESSION.name).trim().split(/\s+/)[0] : '';
+    return (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (n ? ', ' + n : '');
+  }
+  var oneIn = function (v) { return v > 0 && v < .5 ? 'about 1 in ' + Math.round(1 / v) : pct(v); };
   var ICON = {critical: '▲', high: '◆', medium: '●', low: '○'};
   var ST = {critical: ['bad', '▲ Critical'], review: ['warn', '◆ Review'], ok: ['good', '✓ No issues found'], nodata: ['none', '○ Not assessed'],
     short: ['bad', '▲ Short'], tight: ['warn', '◆ Tight'], unknown: ['none', '○ Budget not known']};
@@ -15,6 +22,7 @@
   var css = document.createElement('style');
   css.textContent =
     'main#main{grid-template-columns:minmax(0,1fr)!important}main#main>*{grid-column:1!important}#hero,#insights,#leak,.moremeas,.rail,#ticker,.fbar{display:none!important}' +
+    '#ftab td>.tag:not(.pri):not(.rev):not(.bas){display:none}#hello{margin:0 0 2px;font-size:17px;font-weight:600;color:var(--acc)}#headline{font-size:clamp(24px,3.4vw,34px)!important;line-height:1.2!important;letter-spacing:-.01em}#sub{font-size:18px!important;line-height:1.55!important;color:var(--ink)!important;max-width:68ch!important;margin:6px 0 8px!important}' +
     '.dtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 14px}' +
     '.dt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0}' +
     '.dt .l{font-size:14px;font-weight:600;color:var(--muted)}.dt .v{font-size:28px;line-height:1.2;font-weight:700;margin:6px 0 4px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}' +
@@ -52,7 +60,7 @@
   var ov = q('#overview'), exec = document.createElement('div'); exec.id = 'exec'; q('h2', ov).after(exec);
   var money_ = section('money', 'Money', ov), comp = q('#compliance'), fx = q('#fix'), fi = q('#findings');
   if (fi && fx) fi.after(fx);
-  var fund = section('funding', 'Funding', fx || money_), marg = section('margin', 'Property margin', fund), cash = section('cash', 'Cash flow', marg);
+  var fund = section('funding', 'Funding', fx || money_), marg = section('margin', 'Your properties', fund), cash = section('cash', 'Cash flow', marg);
   if (comp) cash.after(comp);
   if (comp && q('#pulse')) comp.after(q('#pulse'));
 
@@ -73,10 +81,10 @@
   function incidentBox() {
     return (snap().i || []).map(function (o) {
       var st = stIncident(o), name = esc((D.labels && D.labels[o.metric]) || o.metric), key = 'incident:' + o.metric + ':' + D.weeks[o.opened];
-      if (st.s === 'resolved' || st.s === 'not_an_issue') return '<p class="dnote" style="margin:0 0 14px"><b>' + name + '</b>: you closed this incident on ' + esc(st.at) + '. <button type="button" class="dbtn" data-inc="' + esc(key) + '" data-to="open">Reopen</button></p>';
-      return '<div class="dinc" role="status"><b>Still open: ' + name + '.</b> Now ' + pct(o.now) + ', against ' + pct(o.base) + ' before it began. Opened ' + day(D.weeks[o.opened]) + ', ' + plural(o.scans, 'scan') + ' ago' +
-        (o.alerting ? '' : '. No new alert this week, because the bad level has become usual. The problem has not gone away') + '. It closes when the level returns to normal for two scans, or when you ' +
-        '<button type="button" data-inc="' + esc(key) + '" data-to="resolved">mark it resolved</button>.</div>';
+      if (st.s === 'resolved' || st.s === 'not_an_issue') return '<p class="dnote" style="margin:0 0 14px"><b>' + name + '</b>: you told us this was sorted on ' + esc(st.at) + '. <button type="button" class="dbtn" data-inc="' + esc(key) + '" data-to="open">Reopen</button></p>';
+      return '<div class="dinc" role="status"><b>This is still going on.</b> ' + (o.metric === 'unbilled_over_21d_rate' ? 'Three weeks on, ' + oneIn(o.now) + ' shifts still hasn\u2019t been billed. It used to be ' + oneIn(o.base) : name + ': now ' + pct(o.now) + ', usually ' + pct(o.base)) + '. It started around ' + day(D.weeks[o.opened]) +
+        (o.alerting ? '' : ', and it has not been fixed just because the alerts went quiet') + '. We will keep it here until things are back to normal, or you ' +
+        '<button type="button" data-inc="' + esc(key) + '" data-to="resolved">tell us it is sorted</button>.</div>';
     }).join('');
   }
 
@@ -84,60 +92,63 @@
     var s = snap(), l = s.l, h = '';
     var head = q('#headline'), sub = q('#sub');
     if (!l) { exec.innerHTML = '<div class="dcard"><h3>Run a new scan to see this page</h3><p class="sub">This scan was made before Keel sorted money into types. Your findings are still under Findings.</p></div>'; return; }
-    if (head) head.textContent = l.recoverable[1] ? S.b + ' can still recover up to ' + money(l.recoverable[1]) : S.b + ' has no unbilled money to recover';
-    if (sub) sub.textContent = 'Week of ' + day(D.weeks[S.w]) + '. ' + (D.simulated ? 'Demo business with synthetic records.' : 'From your own records.');
     var dl = l.deadline, list = decisions(), crit = list.filter(function (x) { return x.level === 'critical'; }).length, F = last() && fin();
+    var at = D.mine ? '' : ' at ' + S.b, who = D.mine ? 'You' : S.b, big = list.filter(function (x) { return x.level === 'critical' && x.value; })[0];
+    if (head) head.textContent = crit ? word(crit) + (crit === 1 ? ' thing' : ' things') + ' can\u2019t wait' + at : list.length ? 'Nothing urgent' + at + '. ' + word(list.length) + (list.length === 1 ? ' thing' : ' things') + ' to get to' : 'All clear' + at + ' this week';
+    var hi = q('#hello'); if (!hi && head) { hi = document.createElement('p'); hi.id = 'hello'; head.before(hi); } if (hi) hi.textContent = hello();
+    if (sub) sub.textContent = (big && dl.count ? 'The biggest is ' + plural(dl.count, 'shift') + ' worth ' + money(dl.value) + '. ' + (dl.count === 1 ? 'It' : 'The first') + ' must be claimed by ' + day(dl.first) + '. ' : '') +
+      (l.recoverable[1] ? who + ' can still bring in up to ' + money(l.recoverable[1]) + ' for work already done.' : 'There is no unbilled work to chase.');
     h += '<div class="dtiles">' +
-      tile('Can be recovered', range(l.recoverable), 'Delivered but not billed, or billed too low') +
-      tile('Claim in the next 14 days', money(dl.value), dl.count ? plural(dl.count, 'unbilled shift') + '. First deadline: ' + day(dl.first) : 'Nothing is close to the claiming limit') +
-      tile('Overdue payments', money(row(l, 'delayed').gross), 'Invoiced, not paid. Slow money, not a loss') +
-      tile('May be owed back', money(row(l, 'repayment').gross), 'Possible double billing or over-charging') + '</div>';
+      tile('You could still bring in', range(l.recoverable), 'Work you did but never billed, or billed too low') +
+      tile('Claim within 14 days', money(dl.value), dl.count ? plural(dl.count, 'shift') + '. The first runs out ' + day(dl.first) : 'No deadlines close by') +
+      tile('People owe you', money(row(l, 'delayed').gross), 'Overdue invoices. Late, not lost') +
+      tile('You may need to repay', money(row(l, 'repayment').gross), 'It looks billed twice, or at too high a rate') + '</div>';
     var ch = s.h && s.h.steps, gap = ch ? ch[0].hours - ch[1].hours : null, short = F ? F.funding.filter(function (x) { return x.status === 'short'; }).length : null, v = s.v;
-    h += '<div class="dtiles">' + tile('Critical items', String(crit), crit ? 'Listed first below' : 'None this week', 1) +
-      tile('Participants short of funding', short == null ? 'Not known' : String(short), short == null ? (last() ? 'Needs plan budgets' : 'Shown for the latest week only') : 'Of ' + F.funding.length + ' checked', 1) +
-      tile('Hours done, not invoiced', gap == null ? 'Not known' : NUM.format(Math.round(gap)), gap == null ? 'Needs a roster' : 'Last 13 weeks, including recent shifts', 1) +
-      tile('Billed after Keel flagged it', v ? money(v.billed) : 'Not known', v ? money(v.paid) + ' of it is now paid' : 'Needs two scans', 1) + '</div>';
+    h += '<div class="dtiles">' + tile('Urgent', String(crit), crit ? 'First on the list below' : 'Nothing this week', 1) +
+      tile('People short of funding', short == null ? 'Not known' : String(short), short == null ? (last() ? 'Needs plan budgets' : 'Shown for the latest week only') : 'Out of ' + F.funding.length + ' we checked', 1) +
+      tile('Hours worked, not billed', gap == null ? 'Not known' : NUM.format(Math.round(gap)), gap == null ? 'Needs a roster' : 'Last 13 weeks. Some may just be recent', 1) +
+      tile('Billed since we flagged it', v ? money(v.billed) : 'Not known', v ? money(v.paid) + ' is now marked as paid' : 'Needs two scans', 1) + '</div>';
     h += incidentBox();
-    h += '<div class="dcard"><h3>Decisions for you</h3><p class="sub">Safety and legal duties come first, then money about to expire, then the size of the money.' + (last() || !D.compliance || !D.compliance.by[S.b] ? '' : ' Worker, incident and funding items are shown for the latest week only.') + '</p>' +
-      (list.length ? '<div class="dwrap"><table class="dtab stack"><thead><tr><th scope="col">Priority</th><th scope="col">What</th><th scope="col" class="n">Amount</th><th scope="col">Who</th><th scope="col">By</th><th scope="col"><span class="sr">Action</span></th></tr></thead><tbody>' +
+    h += '<div class="dcard"><h3>What needs you</h3><p class="sub">People\'s safety comes first, then anything with a deadline, then the money.' + (last() || !D.compliance || !D.compliance.by[S.b] ? '' : ' Worker, incident and funding items are shown for the latest week only.') + '</p>' +
+      (list.length ? '<div class="dwrap"><table class="dtab stack"><thead><tr><th scope="col">When</th><th scope="col">What to do</th><th scope="col" class="n">Worth</th><th scope="col">Who can help</th><th scope="col">By</th><th scope="col"><span class="sr">Action</span></th></tr></thead><tbody>' +
         list.map(function (x) {
-          return '<tr><td>' + pill(x.level, ICON[x.level] + ' ' + LV[x.level]) + '</td><td><b>' + esc(x.title) + '</b><span class="w">' + esc(x.why) + '</span></td><td class="n" data-l="Amount">' + (x.value ? money(x.value) + '<span class="w">' + esc(x.kind) + '</span>' : '') +
-            '</td><td data-l="Who">' + esc(x.owner) + '</td><td data-l="By">' + (x.due ? (x.due <= D.weeks[S.w] ? 'Today' : day(x.due)) : '') + '</td><td>' +
-            (x.et ? '<button type="button" class="dbtn" data-fix="' + esc(x.et) + '" aria-label="Fix this: ' + esc(x.title) + '">Fix this</button>' : '<button type="button" class="dbtn" data-goto="' + esc(x.go) + '" aria-label="Open: ' + esc(x.title) + '">Open</button>') + '</td></tr>';
-        }).join('') + '</tbody></table></div>' : '<p class="sub" style="margin:0">Nothing needs a decision this week.</p>') +
-      '<p class="dnote">"Who" is a suggested role, not a named person.</p></div>';
-    if (!SIGNED) h += '<div class="dcard dcta"><div><h3>See this for your own organisation</h3><p class="sub" style="margin:0">Everything here is a synthetic demo and open to explore. An account is only needed to check your own records.</p></div><a href="/auth/register">Check my organisation</a></div>';
+          return '<tr><td>' + pill(x.level, ICON[x.level] + ' ' + LV[x.level]) + '</td><td><b>' + esc(x.title) + '</b><span class="w">' + esc(x.why) + '</span></td><td class="n" data-l="Worth">' + (x.value ? money(x.value) + '<span class="w">' + esc(x.kind) + '</span>' : '') +
+            '</td><td data-l="Who can help">' + esc(x.owner) + '</td><td data-l="By">' + (x.due ? (x.due <= D.weeks[S.w] ? 'Straight away' : day(x.due)) : '') + '</td><td>' +
+            (x.et ? '<button type="button" class="dbtn" data-fix="' + esc(x.et) + '" aria-label="Show me how: ' + esc(x.title) + '">Show me how</button>' : '<button type="button" class="dbtn" data-goto="' + esc(x.go) + '" aria-label="Take a look: ' + esc(x.title) + '">Take a look</button>') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p class="sub" style="margin:0">Nothing needs you this week. Enjoy it.</p>') +
+      '<p class="dnote">"Who can help" is our best guess at the role. You know your team better.</p></div>';
+    if (!SIGNED) h += '<div class="dcard dcta"><div><h3>Want to see this for your own team?</h3><p class="sub" style="margin:0">This is a made-up provider, so click anything you like. You only need an account to check your own records.</p></div><a href="/auth/register">Check my organisation</a></div>';
     exec.innerHTML = h;
   }
 
   var HOW = {
-    unbilled: 'Recoverable = value of each shift x how sure Keel is that it is unbilled x 60% to 95%, an assumption you can change.',
-    underbilled: 'Hours x the gap between the rostered rate and the invoiced rate, x the same 60% to 95%.',
-    lost: 'Full value of unpaid items past the last day to claim. Nothing is counted as recoverable.',
-    delayed: 'Balance of approved invoices past their due date, less anything already counted in another row.',
-    repayment: 'Full value of invoice lines that look billed twice, plus any amount charged above the rostered rate.'
+    unbilled: 'We take each shift, weigh it by how sure we are, and assume you get 60% to 95% of it. You can change that.',
+    underbilled: 'The hours, times the gap between the two rates, with the same 60% to 95%.',
+    lost: 'We count none of this as money you can still get.',
+    delayed: 'Anything already counted in another row is left out.',
+    repayment: 'We never count this as money you could bring in.'
   };
   function moneyPage() {
     var s = snap(), l = s.l, el = q('.body', money_); if (!l) { el.innerHTML = '<p>Run a new scan to see this page.</p>'; return; }
-    var h = '<div class="dcard"><h3>Every dollar, counted once</h3><p class="sub">Each row is a different kind of money. If one invoice line has two problems, its dollars are counted in one row only.</p><div class="dwrap"><table class="dtab stack"><thead><tr><th scope="col">Kind of money</th><th scope="col" class="n">Records</th><th scope="col" class="n">Full amount</th><th scope="col" class="n">Can be recovered</th></tr></thead><tbody>' +
+    var h = '<div class="dcard"><h3>Where the money is</h3><p class="sub">Every dollar appears once, even when an invoice has two problems.</p><div class="dwrap"><table class="dtab stack"><thead><tr><th scope="col">Kind of money</th><th scope="col" class="n">Records</th><th scope="col" class="n">Full amount</th><th scope="col" class="n">You could still get</th></tr></thead><tbody>' +
       l.rows.map(function (r) {
-        return '<tr><th scope="row"><b>' + esc(r.name) + '</b><span class="w">' + esc(r.note) + '. ' + HOW[r.key] + '</span></th><td class="n" data-l="Records">' + NUM.format(r.records) + '</td><td class="n" data-l="Full amount">' + money(r.gross) + '</td><td class="n" data-l="Can be recovered">' +
+        return '<tr><th scope="row"><b>' + esc(r.name) + '</b><span class="w">' + esc(r.note) + '. ' + HOW[r.key] + '</span></th><td class="n" data-l="Records">' + NUM.format(r.records) + '</td><td class="n" data-l="Full amount">' + money(r.gross) + '</td><td class="n" data-l="You could still get">' +
           (r.high ? range([r.low, r.high]) : r.key === 'delayed' ? 'Expected late' : r.gross ? 'None' : '–') + '</td></tr>';
-      }).join('') + '</tbody><tfoot><tr><th scope="row">Can be recovered</th><td></td><td></td><td class="n" data-l="Total">' + range(l.recoverable) + '</td></tr></tfoot></table></div>' +
+      }).join('') + '</tbody><tfoot><tr><th scope="row">You could still get</th><td></td><td></td><td class="n" data-l="Total">' + range(l.recoverable) + '</td></tr></tfoot></table></div>' +
       '<p class="dnote"><b>Not added up on purpose:</b> overdue payments and money you may owe back are not savings, so there is no single "at risk" total. ' +
       (l.not_due.count ? plural(l.not_due.count, 'more invoice') + ' worth ' + money(l.not_due.value) + (l.not_due.count === 1 ? ' is' : ' are') + ' unpaid but not due yet, which is normal. ' : '') +
-      '<b>Not measured:</b> losses prevented, and losses you have confirmed. Keel will not guess these.</p></div>';
+      '<b>Not measured:</b> losses prevented, and losses you have confirmed. We would rather leave these blank than guess.</p></div>';
     var ch = s.h && s.h.steps;
     if (ch) {
       var mx = ch[0].hours || 1, nt = ['Hours in the roster', 'Keel found an invoice line for them', 'The invoice is approved, not a draft', 'The invoice is marked paid'];
-      h += '<div class="dcard"><h3>Follow the hours</h3><p class="sub">Shifts from the last 13 weeks, from the roster to the bank. The latest shifts may simply not be billed yet.</p><div class="dbar">' + ch.map(function (x, i) {
+      h += '<div class="dcard"><h3>What happened to the hours your team worked</h3><p class="sub">The last 13 weeks, from the shift to the bank. Very recent shifts may just not be billed yet.</p><div class="dbar">' + ch.map(function (x, i) {
         return '<span><b>' + esc(x.name) + '</b><span class="w" style="display:block;color:var(--muted);font-size:13px">' + nt[i] + '</span></span><span class="t" aria-hidden="true"><i style="width:' + (x.hours / mx * 100).toFixed(1) + '%"></i></span><span class="r">' + NUM.format(Math.round(x.hours)) + ' hours<br><span style="color:var(--muted);font-size:13px">' + money(x.value) + '</span></span>';
       }).join('') + '</div><p class="dnote">Not connected yet: payroll, the claim outcome from the NDIA, and the bank deposit.</p></div>';
     }
     var a = l.overdue_by_age, am = Math.max(a.d30, a.d60, a.d90, a.older, 1), as = D.weeks[S.w];
-    h += '<div class="d2"><div class="dcard"><h3>Overdue payments by age</h3><p class="sub">Days past the due date.</p><div class="dbar">' + [['d30', 'Up to 30 days'], ['d60', '31 to 60 days'], ['d90', '61 to 90 days'], ['older', 'More than 90 days']].map(function (x) {
+    h += '<div class="d2"><div class="dcard"><h3>How long people have owed you</h3><p class="sub">Days past the due date.</p><div class="dbar">' + [['d30', 'Up to 30 days'], ['d60', '31 to 60 days'], ['d90', '61 to 90 days'], ['older', 'More than 90 days']].map(function (x) {
       return '<span>' + x[1] + '</span><span class="t" aria-hidden="true"><i style="width:' + (a[x[0]] / am * 100).toFixed(1) + '%"></i></span><span class="r">' + money(a[x[0]]) + '</span>';
-    }).join('') + '</div></div><div class="dcard"><h3>Which claiming rule applies</h3><p class="sub">The limit depends on the day the claim is lodged, not the day of the support.</p><table class="dtab"><tbody>' +
+    }).join('') + '</div></div><div class="dcard"><h3>How long you have to claim</h3><p class="sub">The limit depends on the day the claim is lodged, not the day of the support.</p><table class="dtab"><tbody>' +
       [['Lodged up to 30 Nov 2026', '2 years from the support. From 15 Oct 2026, claims older than 90 days get extra checks', as < '2026-12-01'], ['Lodged from 1 Dec 2026', '90 days from the support, unless exceptional circumstances apply', as >= '2026-12-01']].map(function (r) {
         return '<tr><td><b>' + r[0] + '</b><span class="w">' + r[1] + '</span></td><td>' + (r[2] ? pill('good', 'This week') : '') + '</td></tr>';
       }).join('') + '</tbody></table><p class="dnote">So a support older than 90 days could still be claimed on 30 November 2026, but not the next day. Source: <a href="https://www.ndis.gov.au/news/11764-new-90-day-claiming-timeframe-starts-1-december-2026" target="_blank" rel="noopener">NDIA</a>. Accounts do not record when a claim was lodged, so Keel uses the invoice date. Information, not legal advice.</p></div></div>';
@@ -151,7 +162,7 @@
     if (!F) return none(el, 'Not available for your data yet', 'This page needs each participant\'s funding period and the amount you may draw on. Keel does not read those records today. The demo data shows how it will look.');
     if (!F.funding.length) return none(el, 'No recent roster', 'There are no recent shifts for this business to project from.');
     var sh = F.funding.filter(function (x) { return x.status === 'short'; });
-    el.innerHTML = demoTag(F) + '<div class="dcard"><h3>' + (sh.length ? plural(sh.length, 'participant') + (sh.length === 1 ? ' is' : ' are') + ' booked for more than the funding covers' : 'Booked supports fit the funding we know about') + '</h3><p class="sub">Projected from the average of the last 8 weeks to the end of the current funding period. Talk to the participant before changing supports.</p><div class="dwrap"><table class="dtab stack"><thead><tr><th scope="col">Participant</th><th scope="col">Status</th><th scope="col" class="n">Budget</th><th scope="col" class="n">Used</th><th scope="col" class="n">Still booked</th><th scope="col" class="n">Balance at end</th><th scope="col">Period ends</th></tr></thead><tbody>' +
+    el.innerHTML = demoTag(F) + '<div class="dcard"><h3>' + (sh.length ? plural(sh.length, 'participant') + (sh.length === 1 ? ' may' : ' may') + ' run out of funding early' : 'Everyone we could check has enough funding') + '</h3><p class="sub">Projected from the average of the last 8 weeks to the end of the current funding period. Talk it through with the person before changing anything.</p><div class="dwrap"><table class="dtab stack"><thead><tr><th scope="col">Participant</th><th scope="col">Status</th><th scope="col" class="n">Budget</th><th scope="col" class="n">Used</th><th scope="col" class="n">Still booked</th><th scope="col" class="n">Balance at end</th><th scope="col">Period ends</th></tr></thead><tbody>' +
       F.funding.map(function (x) {
         var st = x.status === 'ok' ? ['good', '✓ Covered'] : ST[x.status];
         return '<tr><th scope="row"><b>' + esc(x.p) + '</b><span class="w">' + (x.source === 'portal' ? 'Balance checked in the portal' : x.source === 'told' ? 'Balance as told to you, not checked' : 'No balance supplied') + (x.shared ? '. Other providers also draw on it' : '') + '</span></th><td>' + pill(st[0], st[1]) +
@@ -162,7 +173,7 @@
     var F = fin(), el = q('.body', marg);
     if (!F) return none(el, 'Not available for your data yet', 'This page needs revenue, wages, overtime, agency and running costs for each property. Keel does not read payroll today. The demo data shows how it will look.');
     var P = F.properties, loss = P.filter(function (x) { return x.contribution < 0; });
-    el.innerHTML = demoTag(F) + '<div class="dcard"><h3>' + (loss.length ? plural(loss.length, 'property', 'properties') + ' lost money this month' : 'Lowest margin: ' + esc(P[0].name) + ', ' + pct(P[0].margin)) + '</h3><p class="sub">What is left after direct costs, before head office costs. A low margin is a reason to look closer, not a reason to cut supports.</p><div class="dwrap"><table class="dtab stack"><thead><tr><th scope="col">Property</th><th scope="col" class="n">Revenue</th><th scope="col" class="n">Direct costs</th><th scope="col" class="n">Left over</th><th scope="col" class="n">Margin</th><th scope="col">Look at first</th></tr></thead><tbody>' +
+    el.innerHTML = demoTag(F) + '<div class="dcard"><h3>' + (loss.length ? plural(loss.length, 'property', 'properties') + ' lost money this month' : esc(P[0].name) + ' is the tightest, keeping ' + Math.round(P[0].margin * 100) + ' cents in every dollar after direct costs') + '</h3><p class="sub">What is left after direct costs, before head office costs. A low margin is a reason to look closer, not a reason to cut supports.</p><div class="dwrap"><table class="dtab stack"><thead><tr><th scope="col">Property</th><th scope="col" class="n">Revenue</th><th scope="col" class="n">Direct costs</th><th scope="col" class="n">Left over</th><th scope="col" class="n">Margin</th><th scope="col">Look at first</th></tr></thead><tbody>' +
       P.map(function (x) {
         return '<tr><th scope="row"><b>' + esc(x.name) + '</b></th><td class="n" data-l="Revenue">' + money(x.revenue) + '</td><td class="n" data-l="Direct costs">' + money(x.costs) + '</td><td class="n" data-l="Left over">' + (x.contribution < 0 ? '−' : '') + money(Math.abs(x.contribution)) + '</td><td class="n" data-l="Margin">' + pct(x.margin) + '</td><td data-l="Look at first">' +
           (x.driver ? esc(x.driver.name) + '<span class="w">About ' + money(x.driver.extra) + ' more than the middle property, for its revenue</span>' : 'Nothing stands out') + '</td></tr>';
@@ -179,8 +190,8 @@
       '<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="' + v.map(function (y, i) { return X(i).toFixed(1) + ',' + Y(y).toFixed(1); }).join(' ') + '"/><circle cx="' + X(low) + '" cy="' + Y(v[low]) + '" r="6" fill="' + (v[low] < 0 ? 'var(--bad)' : 'var(--acc)') + '" stroke="var(--card)" stroke-width="2"/>' +
       '<text x="' + X(low) + '" y="' + (Y(v[low]) - 14) + '" text-anchor="' + (low > 10 ? 'end' : 'middle') + '" font-size="15" font-weight="700" fill="var(--ink)">Lowest: ' + (v[low] < 0 ? '−' : '') + money(Math.abs(v[low])) + '</text>' +
       [0, 4, 8, 13].map(function (i) { return '<text x="' + X(i) + '" y="' + (H - 10) + '" text-anchor="' + (i === 13 ? 'end' : 'middle') + '" font-size="14" fill="var(--muted)">' + (i ? 'Week ' + i : 'Now') + '</text>'; }).join('') + '</svg>';
-    var title = c.first_negative ? 'Cash is projected to run short in week ' + c.first_negative.week + ', around ' + day(c.first_negative.end) : 'Cash stays positive. The tightest week is week ' + low;
-    el.innerHTML = demoTag(F) + '<div class="dcard"><h3>' + title + '</h3><p class="sub">Projected bank balance at the end of each week. Simple rules, no prediction model.</p>' + svg +
+    var title = c.first_negative ? 'Money could run short around ' + day(c.first_negative.end) : 'You should be fine. The tightest week ends ' + day(c.low.end);
+    el.innerHTML = demoTag(F) + '<div class="dcard"><h3>' + title + '</h3><p class="sub">What could be in the bank at the end of each week, if things carry on as they are. It is simple sums, not a crystal ball.</p>' + svg +
       '<details style="margin-top:12px"><summary>Show the weeks as a table</summary><div class="dwrap"><table class="dtab"><thead><tr><th scope="col">Week ending</th><th scope="col" class="n">In</th><th scope="col" class="n">Out</th><th scope="col" class="n">Balance</th></tr></thead><tbody>' + c.rows.map(function (r) { return '<tr><td>' + day(r.end) + '</td><td class="n">' + money(r.cash_in) + '</td><td class="n">' + money(r.cash_out) + '</td><td class="n">' + (r.balance < 0 ? '−' : '') + money(Math.abs(r.balance)) + '</td></tr>'; }).join('') + '</tbody></table></div></details>' +
       '<p class="dnote"><b>Assumes:</b> ' + c.assumptions.map(esc).join('. ') + '.</p></div>';
   }
