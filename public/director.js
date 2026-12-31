@@ -22,8 +22,8 @@
   var css = document.createElement('style');
   css.textContent =
     'main#main{grid-template-columns:minmax(0,1fr)!important}main#main>*{grid-column:1!important}#hero,#insights,#leak,.moremeas,.rail,#ticker,.fbar{display:none!important}' +
-    '.controls,.heroact{display:none!important}body:not([data-tab=overview]) :is(#hello,#headline,#sub,#asof){display:none!important}main#main>section>h2,main#main .toolbar h2{font-size:26px!important;margin-bottom:10px!important}#h-overview{display:none}' +
-    '#pick{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:10px 0 0}#pick label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--muted)}#pick select,#pick button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;padding:0 12px}#pick button{cursor:pointer;font-weight:600}#pick .wk{display:flex;gap:6px}#pick :focus-visible{outline:3px solid var(--acc);outline-offset:1px}' +
+    '.controls,.heroact{display:none!important}body:not([data-tab=overview]) :is(#pitch,#hello,#headline,#sub,#asof){display:none!important}main#main>section>h2,main#main .toolbar h2{font-size:26px!important;margin-bottom:10px!important}#h-overview{display:none}' +
+    '#pick:empty{display:none!important}#pick{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:10px 0 0}#pick label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--muted)}#pick select,#pick button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;padding:0 12px}#pick button{cursor:pointer;font-weight:600}#pick .wk{display:flex;gap:6px}#pick :focus-visible{outline:3px solid var(--acc);outline-offset:1px}' +
     'details.dmore{margin:0 0 16px}details.dmore>summary,details.dsec>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;color:var(--acc);list-style:none}details.dmore>summary::-webkit-details-marker,details.dsec>summary::-webkit-details-marker{display:none}details.dmore>summary::before,details.dsec>summary::before{content:"+";width:24px;height:24px;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;line-height:1;flex:none}details.dmore[open]>summary::before,details.dsec[open]>summary::before{content:"\\2212"}' +
     'details.dsec{border-top:1px solid var(--line);padding:6px 0}details.dsec h3{margin:0!important;font-size:18px;color:var(--ink)}#smallbtn{margin:12px 0}#ftab:not(.showsm) tr.sm{display:none!important}#compliance:not(.tabhid){display:flex!important;flex-direction:column}#cmpnote{order:9;margin:20px 0 0!important}' +
     '.dlink{background:none;border:0;padding:0 2px;min-height:32px;color:var(--acc);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}tr.found>*{background:#fdf0d5!important;color:#3d2a00!important}tr.found:focus{outline:3px solid var(--warn);outline-offset:-3px}' +
@@ -51,8 +51,16 @@
     '.dinc button{background:none;border:0;padding:0;color:#8a1c1c;font:inherit;text-decoration:underline;cursor:pointer;min-height:32px}' +
     '.dbar{display:grid;grid-template-columns:minmax(130px,200px) minmax(0,1fr) 150px;gap:8px 14px;align-items:center;font-size:15px}.dbar i{display:block;height:18px;border-radius:0 4px 4px 0;background:var(--acc)}.dbar .r{text-align:right;font-variant-numeric:tabular-nums}' +
     '.d2 .dbar{grid-template-columns:130px minmax(40px,1fr) 80px}details.ctlwrap{margin:14px 0 0!important}main#main h2:focus{outline:none}' +
+    '.dpitch{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;margin:0 0 16px;padding:12px 20px;border-radius:14px;background:var(--soft);font-size:16px;line-height:1.45}.dpitch p{margin:0;flex:1 1 300px}.dpitch button{flex:0 0 auto}' +
+    '.dhero{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:8px 32px;align-items:center;padding-bottom:18px}.dhero .l{font-size:16px;font-weight:600}.dhero .big{font-size:clamp(30px,3.6vw,46px);line-height:1.1;font-weight:700;letter-spacing:-.02em;margin:6px 0 8px;font-variant-numeric:tabular-nums;white-space:nowrap}.dhero .s{color:var(--muted);font-size:15px;line-height:1.5;margin:0 0 12px}.dhero .chg{font-weight:600;color:var(--ink)}' +
+    '.dhero svg{display:block;width:100%;height:auto;overflow:visible}.dhero svg text{font-size:13px;fill:var(--muted)}.dhero svg text.k{fill:var(--ink);font-weight:600}.dhero h4{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--muted)}' +
+    '.dflow .bar{display:flex;gap:2px;height:22px;margin:4px 0 14px}.dflow .bar i{display:block;min-width:4px;border-radius:4px}.dflow .bar .a,.dflow .kk .a::before{background:var(--acc)}.dflow .bar .b,.dflow .kk .b::before{background:color-mix(in srgb,var(--acc) 50%,var(--card))}.dflow .bar .c,.dflow .kk .c::before{background:var(--line)}' +
+    '.dflow .kk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.dflow .kk>div::before{content:"";display:block;width:26px;height:6px;border-radius:3px;margin:0 0 8px}.dflow .kk b{display:block;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}.dflow .kk span{font-size:15px;font-weight:600}.dflow .kk small{display:block;font-size:14px;color:var(--muted);line-height:1.4}' +
+    '.dgap{grid-column:2/-1;color:var(--bad);font-size:14px;font-weight:600;margin:-6px 0 0}.d3{grid-template-columns:repeat(3,minmax(0,1fr))!important}.ev{align-items:start!important}' +
+    ':root[data-theme=dark] .dinc{background:#3a1d20;border-color:#7c3a3f;color:#ffd9d9}:root[data-theme=dark] .dinc :is(b,button){color:#ffd9d9}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .dinc{background:#3a1d20;border-color:#7c3a3f;color:#ffd9d9}:root:not([data-theme=light]) .dinc :is(b,button){color:#ffd9d9}}' +
+    '@media(min-width:1200px){body[data-tab=overview] :is(#sub,#asof){max-width:520px!important}body[data-tab=overview] #pick{justify-self:end;margin-top:-76px}}@media(max-width:1000px){.d3{grid-template-columns:repeat(2,minmax(0,1fr))!important}}@media(max-width:820px){.dhero{grid-template-columns:minmax(0,1fr)}.dhero .big{white-space:normal}}@media(max-width:700px){.dflow .kk{grid-template-columns:1fr}.dgap{grid-column:1/-1;margin:0 0 8px}.d3{grid-template-columns:minmax(0,1fr)!important}}' +
     '.dnote{margin:14px 0 0;font-size:14px;line-height:1.55;color:var(--muted);max-width:80ch}.d2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}' +
-    '.dcta{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}.dcta a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;text-decoration:none}' +
+    '.dcta{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}.dcta a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--acc);color:var(--card);font-weight:600;text-decoration:none}' +
     'svg.dcash{width:100%;height:auto;display:block}' +
     '@media(max-width:1000px){.dtiles{grid-template-columns:repeat(2,minmax(0,1fr))}.d2{grid-template-columns:1fr}}' +
     '@media(max-width:700px){.dt{padding:14px}.dt .v{font-size:21px}.dt.sm{padding:12px 14px}.dt.sm .v{font-size:18px}.dcard{padding:16px}.dbar{grid-template-columns:1fr auto;gap:4px 10px;margin-bottom:6px}.dbar .t{grid-column:1/-1;order:3;margin-bottom:8px}' +
@@ -169,6 +177,37 @@
     var nt = q('#cmpnote'); if (nt && comp) comp.appendChild(nt);
   }
 
+  /* one number and its trend. The markers are the weeks Keel raised an alarm about late billing (or, if none, nothing). */
+  function hero(l) {
+    var w = S.w, all = D.weeks.map(function (x, i) { return snap(S.b, i); }), v = all.map(function (x) { return x.l ? x.l.recoverable[1] : null; });
+    var prev = w > 0 ? v[w - 1] : null, d = prev == null ? null : v[w] - prev, chg = d == null ? '' : Math.abs(d) < 1 ? 'No change since last week. ' : (d < 0 ? 'Down ' : 'Up ') + money(Math.abs(d)) + ' on last week, at the high end. ';
+    var h = '<div class="dcard dhero"' + (v.length > 2 && Math.max.apply(null, v) > 0 ? '' : ' style="grid-template-columns:minmax(0,1fr)"') + '><div><div class="l">' + (D.mine ? 'You could still bring in' : esc(S.b) + ' could still bring in') + '</div><div class="big">' + (l.recoverable[1] ? money(l.recoverable[0]) + '\u2013' + money(l.recoverable[1]) : '$0') + '</div>' +
+      '<p class="s"><span class="chg">' + chg + '</span>' + (l.recoverable[1] ? 'Work already done, but never billed or billed too low. An estimate, not a promise.' : 'Every shift we checked has been billed.') + '</p><button type="button" class="dbtn" data-goto="money">See where the money is</button></div><div>';
+    if (v.length > 2 && Math.max.apply(null, v) > 0) {
+      var nr = matchMedia('(max-width:700px)').matches, W = nr ? 350 : 640, H = 190, P = {l: 46, r: 14, t: 26, b: 26}, top = Math.max.apply(null, v), st = top > 40000 ? 20000 : top > 20000 ? 10000 : top > 8000 ? 5000 : 2000, hi = Math.ceil(top / st) * st;
+      var X = function (i) { return P.l + i * (W - P.l - P.r) / (v.length - 1); }, Y = function (y) { return P.t + (1 - y / hi) * (H - P.t - P.b); };
+      var al = all.map(function (x, i) { return (x.a || []).some(function (a) { return a[0] === 'unbilled_over_21d_rate'; }) ? i : -1; }).filter(function (i) { return i >= 0; }), a0 = al.length ? al[0] : -1, g = '', pts = v.map(function (y, i) { return X(i).toFixed(1) + ',' + Y(y).toFixed(1); });
+      for (var k = 0; k <= hi; k += st) g += '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + Y(k) + '" y2="' + Y(k) + '" stroke="var(--line)"/><text x="' + (P.l - 8) + '" y="' + (Y(k) + 4) + '" text-anchor="end">$' + (k ? k / 1000 + 'k' : 0) + '</text>';
+      h += '<h4>High estimate, week by week</h4><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="High estimate for ' + esc(S.b) + ' from ' + day(D.weeks[0]) + ', ' + money(v[0]) + ', to ' + day(D.weeks[v.length - 1]) + ', ' + money(v[v.length - 1]) + '. Peak ' + money(top) + '.' + (a0 >= 0 ? ' Keel first warned on ' + day(D.weeks[a0]) + '.' : '') + '">' + g +
+        '<polygon points="' + X(0) + ',' + Y(0) + ' ' + pts.join(' ') + ' ' + X(v.length - 1) + ',' + Y(0) + '" fill="var(--acc)" opacity=".1"/><polyline fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" points="' + pts.join(' ') + '"/>' +
+        (a0 >= 0 ? '<line x1="' + X(a0) + '" x2="' + X(a0) + '" y1="' + (P.t - 8) + '" y2="' + Y(0) + '" stroke="var(--bad)" stroke-dasharray="3 3"/><rect x="' + (X(a0) - 5) + '" y="' + (Y(v[a0]) - 5) + '" width="10" height="10" transform="rotate(45 ' + X(a0) + ' ' + Y(v[a0]) + ')" fill="var(--bad)" stroke="var(--card)" stroke-width="2"/><text class="k" x="' + (X(a0) - 8) + '" y="' + (P.t - 10) + '" text-anchor="' + (a0 < 6 ? 'start' : 'end') + '">Keel warned' + (nr ? ', ' : ': late billing, ') + day(D.weeks[a0]).replace(/ \d{4}$/, '') + '</text>' : '') +
+        '<circle cx="' + X(w) + '" cy="' + Y(v[w]) + '" r="5.5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>' +
+        [0, Math.round((v.length - 1) / 2), v.length - 1].map(function (i, n) { return '<text x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="' + ['start', 'middle', 'end'][n] + '">' + day(D.weeks[i]).replace(/ \d{4}$/, '') + '</text>'; }).join('') +
+        v.map(function (y, i) { return '<rect x="' + (X(i) - 11) + '" y="' + P.t + '" width="22" height="' + (H - P.t - P.b) + '" fill="transparent" data-tip="' + day(D.weeks[i]) + ': up to ' + money(y) + '"/>'; }).join('') + '</svg>';
+    }
+    return h + '</div></div>';
+  }
+  /* what happened after Keel flagged a shift: billed, paid, or still waiting. Says what followed, not what Keel caused. */
+  function follow(v) {
+    if (!v || !(v.billed_n + v.waiting_n)) return '';
+    var tot = v.billed + v.waiting, open = Math.max(0, v.billed - v.paid), on = v.billed_n - v.paid_n, pc = function (x) { return (x / tot * 100).toFixed(1) + '%'; };
+    var c = function (k, n, t, s) { return '<div class="' + k + '"><span>' + t + '</span><b>' + money(n) + '</b><small>' + s + '</small></div>'; };
+    return '<div class="dcard dflow" id="follow"><h3>What happened after Keel spoke up</h3><p class="sub">' + (D.mine ? 'Since your first scan' : 'Since ' + day(D.weeks[0])) + ', Keel has flagged ' + plural(v.billed_n + v.waiting_n, 'shift') + ' worth ' + money(tot) + ' that had gone more than three weeks without a bill.</p>' +
+      '<div class="bar" aria-hidden="true">' + (v.paid ? '<i class="a" style="width:' + pc(v.paid) + '"></i>' : '') + (open ? '<i class="b" style="width:' + pc(open) + '"></i>' : '') + (v.waiting ? '<i class="c" style="width:' + pc(v.waiting) + '"></i>' : '') + '</div><div class="kk">' +
+      c('a', v.paid, 'Billed and paid', plural(v.paid_n, 'shift')) + c('b', open, 'Billed, waiting to be paid', plural(on, 'shift')) + c('c', v.waiting, 'Still not billed', plural(v.waiting_n, 'shift') + ', including any draft invoices') + '</div>' +
+      '<p class="dnote">This shows what was billed after Keel flagged it. It does not prove Keel was the reason.</p></div>';
+  }
+
   function overview() {
     var s = snap(), l = s.l, h = '';
     var head = q('#headline'), sub = q('#sub');
@@ -177,8 +216,13 @@
     var at = D.mine ? '' : ' at ' + S.b, who = D.mine ? 'You' : S.b, big = list.filter(function (x) { return x.level === 'critical' && x.value; })[0];
     if (head) head.textContent = crit ? word(crit) + (crit === 1 ? ' thing' : ' things') + ' can\u2019t wait' + at : list.length ? 'Nothing urgent' + at + '. ' + word(list.length) + (list.length === 1 ? ' thing' : ' things') + ' to get to' : 'All clear' + at + ' this week';
     var hi = q('#hello'); if (!hi && head) { hi = document.createElement('p'); hi.id = 'hello'; head.before(hi); } if (hi) hi.textContent = hello();
-    if (sub) sub.textContent = (big && dl.count ? 'The biggest is ' + plural(dl.count, 'shift') + ' worth ' + money(dl.value) + '. ' + (dl.count === 1 ? 'It' : 'The first') + ' must be claimed by ' + day(dl.first) + '. ' : '') +
-      (l.recoverable[1] ? who + ' can still bring in up to ' + money(l.recoverable[1]) + ' for work already done.' : 'There is no unbilled work to chase.');
+    if (sub) sub.textContent = (big && dl.count ? 'The biggest is ' + plural(dl.count, 'shift') + ' worth ' + money(dl.value) + '. ' + (dl.count === 1 ? 'It' : 'The first') + ' must be claimed by ' + day(dl.first) + '.' : l.recoverable[1] ? who + ' can still bring in up to ' + money(l.recoverable[1]) + ' for work already done.' : 'There is no unbilled work to chase.');
+    if (!SIGNED && !D.mine && hi && !q('#pitch')) {
+      var pt = document.createElement('div'); pt.id = 'pitch'; pt.className = 'dpitch'; hi.before(pt);
+      pt.innerHTML = '<p><b>Keel finds the work you did but never billed, before the claim deadline passes.</b> This is a made-up provider, so click anything.</p><button type="button" class="dbtn">Take the tour</button>';
+      q('button', pt).onclick = function () { if (typeof startTour === 'function') startTour(); };
+    }
+    h += hero(l);
     h += '<div class="dcard" id="needs"><h3>What needs you</h3><p class="sub">People\'s safety comes first, then anything with a deadline, then the money.' + (last() || !D.compliance || !D.compliance.by[S.b] ? '' : ' Worker, incident and funding items are shown for the latest week only.') + '</p>' +
       (list.length ? '<div class="dwrap"><table class="dtab stack"><thead><tr><th scope="col">When</th><th scope="col">What to do</th><th scope="col" class="n">Worth</th><th scope="col">Who can help</th><th scope="col">By</th><th scope="col"><span class="sr">Action</span></th></tr></thead><tbody>' +
         (OPEN.list ? list : list.slice(0, 3)).map(function (x) {
@@ -188,16 +232,15 @@
         }).join('') + '</tbody></table></div>' + (list.length > 3 ? '<button type="button" class="dbtn" data-list="1" aria-expanded="' + !!OPEN.list + '" style="margin-top:12px">' + (OPEN.list ? 'Show just the first three' : 'Show the other ' + (list.length - 3)) + '</button>' : '') : '<p class="sub" style="margin:0">Nothing needs you this week. Enjoy it.</p>') +
       '<p class="dnote">"Who can help" is our best guess at the role. You know your team better.</p></div>';
     h += incidentBox();
-    h += '<div class="dtiles">' +
-      tile('You could still bring in', range(l.recoverable), 'Work you did but never billed, or billed too low') +
+    h += follow(s.v);
+    h += '<div class="dtiles d3">' +
       tile('Claim within 14 days', money(dl.value), dl.count ? plural(dl.count, 'shift') + '. The first runs out ' + day(dl.first) : 'No deadlines close by') +
       tile('People owe you', money(row(l, 'delayed').gross), 'Overdue invoices. Late, not lost') +
       tile('You may need to repay', money(row(l, 'repayment').gross), 'It looks billed twice, or at too high a rate') + '</div>';
-    var ch = s.h && s.h.steps, gap = ch ? ch[0].hours - ch[1].hours : null, short = F ? F.funding.filter(function (x) { return x.status === 'short'; }).length : null, v = s.v;
-    h += '<details class="dmore" id="morenum"' + (OPEN.morenum ? ' open' : '') + '><summary>More numbers</summary><div class="dtiles">' + tile('Urgent', String(crit), crit ? 'First on your list' : 'Nothing this week', 1) +
+    var ch = s.h && s.h.steps, gap = ch ? ch[0].hours - ch[1].hours : null, short = F ? F.funding.filter(function (x) { return x.status === 'short'; }).length : null;
+    h += '<details class="dmore" id="morenum"' + (OPEN.morenum ? ' open' : '') + '><summary>More numbers</summary><div class="dtiles d3">' + tile('Urgent', String(crit), crit ? 'First on your list' : 'Nothing this week', 1) +
       tile('People short of funding', short == null ? 'Not known' : String(short), short == null ? (last() ? 'Needs plan budgets' : 'Shown for the latest week only') : 'Out of ' + F.funding.length + ' we checked', 1) +
-      tile('Hours worked, not billed', gap == null ? 'Not known' : NUM.format(Math.round(gap)), gap == null ? 'Needs a roster' : 'Last 13 weeks. Some may just be recent', 1) +
-      tile('Billed since we flagged it', v ? money(v.billed) : 'Not known', v ? money(v.paid) + ' is now marked as paid' : 'Needs two scans', 1) + '</div></details>';
+      tile('Hours worked, not billed', gap == null ? 'Not known' : NUM.format(Math.round(gap)), gap == null ? 'Needs a roster' : 'Last 13 weeks. Some may just be recent', 1) + '</div></details>';
     if (!SIGNED) h += '<div class="dcard dcta"><div><h3>Want to see this for your own team?</h3><p class="sub" style="margin:0">This is a made-up provider, so click anything you like. You only need an account to check your own records.</p></div><a href="/auth/register">Check my organisation</a></div>';
     exec.innerHTML = h;
   }
@@ -221,10 +264,11 @@
       '<b>Not measured:</b> losses prevented, and losses you have confirmed. We would rather leave these blank than guess.</p></div>';
     var ch = s.h && s.h.steps;
     if (ch) {
-      var mx = ch[0].hours || 1, nt = ['Hours in the roster', 'Keel found an invoice line for them', 'The invoice is approved, not a draft', 'The invoice is marked paid'];
-      h += '<div class="dcard"><h3>What happened to the hours your team worked</h3><p class="sub">The last 13 weeks, from the shift to the bank. Very recent shifts may just not be billed yet.</p><div class="dbar">' + ch.map(function (x, i) {
-        return '<span><b>' + esc(x.name) + '</b><span class="w" style="display:block;color:var(--muted);font-size:13px">' + nt[i] + '</span></span><span class="t" aria-hidden="true"><i style="width:' + (x.hours / mx * 100).toFixed(1) + '%"></i></span><span class="r">' + NUM.format(Math.round(x.hours)) + ' hours<br><span style="color:var(--muted);font-size:13px">' + money(x.value) + '</span></span>';
-      }).join('') + '</div><p class="dnote">Not connected yet: payroll, the claim outcome from the NDIA, and the bank deposit.</p></div>';
+      var mx = ch[0].value || 1, nt = ['On the roster and done', 'Keel found an invoice line for them', 'The invoice is approved, not a draft', 'The invoice is marked paid'], gp = ['', 'has no invoice we can find', 'is stuck in draft', 'is sent but not paid yet'];
+      h = '<div class="dcard"><h3>From the shift to the bank</h3><p class="sub">The last 13 weeks of work, in dollars. Each red line is where some of it stopped. Very recent shifts may just not be billed yet.</p><div class="dbar">' + ch.map(function (x, i) {
+        var g = i ? ch[i - 1].value - x.value : 0;
+        return (g >= 1 ? '<span class="dgap">' + money(g) + ' ' + gp[i] + '</span>' : '') + '<span><b>' + esc(x.name) + '</b><span class="w" style="display:block;color:var(--muted);font-size:13px">' + nt[i] + '</span></span><span class="t" aria-hidden="true"><i style="width:' + (x.value / mx * 100).toFixed(1) + '%"></i></span><span class="r"><b>' + money(x.value) + '</b><br><span style="color:var(--muted);font-size:13px">' + NUM.format(Math.round(x.hours)) + ' hours</span></span>';
+      }).join('') + '</div><p class="dnote">Not connected yet: payroll, the claim outcome from the NDIA, and the bank deposit.</p></div>' + h;
     }
     var a = l.overdue_by_age, am = Math.max(a.d30, a.d60, a.d90, a.older, 1), as = D.weeks[S.w];
     h += '<div class="d2"><div class="dcard"><h3>How long people have owed you</h3><p class="sub">Days past the due date.</p><div class="dbar">' + [['d30', 'Up to 30 days'], ['d60', '31 to 60 days'], ['d90', '61 to 90 days'], ['older', 'More than 90 days']].map(function (x) {
@@ -269,7 +313,7 @@
     var low = c.low.week, g = [0, .5, 1].map(function (k) { var y = lo + k * (hi - lo); return '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + Y(y) + '" y2="' + Y(y) + '" stroke="var(--line)"/><text x="' + (P.l - 8) + '" y="' + (Y(y) + 5) + '" text-anchor="end" font-size="14" fill="var(--muted)">' + (y < 0 ? '−' : '') + money(Math.abs(y)) + '</text>'; }).join('');
     var svg = '<svg class="dcash" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Projected cash balance for 13 weeks. Lowest in week ' + low + ': ' + money(c.low.balance) + '. A table follows.">' + g + '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="var(--ink)"/>' +
       '<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="' + v.map(function (y, i) { return X(i).toFixed(1) + ',' + Y(y).toFixed(1); }).join(' ') + '"/><circle cx="' + X(low) + '" cy="' + Y(v[low]) + '" r="6" fill="' + (v[low] < 0 ? 'var(--bad)' : 'var(--acc)') + '" stroke="var(--card)" stroke-width="2"/>' +
-      '<text x="' + X(low) + '" y="' + (Y(v[low]) - 14) + '" text-anchor="' + (low > 10 ? 'end' : 'middle') + '" font-size="15" font-weight="700" fill="var(--ink)">Lowest: ' + (v[low] < 0 ? '−' : '') + money(Math.abs(v[low])) + '</text>' +
+      '<text x="' + X(low) + '" y="' + (Y(v[low]) - 14) + '" text-anchor="' + (low > 10 ? 'end' : 'middle') + '" font-size="15" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="5" paint-order="stroke">Lowest: ' + (v[low] < 0 ? '−' : '') + money(Math.abs(v[low])) + '</text>' +
       [0, 4, 8, 13].map(function (i) { return '<text x="' + X(i) + '" y="' + (H - 10) + '" text-anchor="' + (i === 13 ? 'end' : 'middle') + '" font-size="14" fill="var(--muted)">' + (i ? 'Week ' + i : 'Now') + '</text>'; }).join('') + '</svg>';
     var title = c.first_negative ? 'Money could run short around ' + day(c.first_negative.end) : 'You should be fine. The tightest week ends ' + day(c.low.end);
     el.innerHTML = demoTag(F) + '<div class="dcard"><h3>' + title + '</h3><p class="sub">What could be in the bank at the end of each week, if things carry on as they are. It is simple sums, not a crystal ball.</p>' + svg +
