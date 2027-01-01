@@ -17,7 +17,7 @@
   var ST = {critical: ['bad', '▲ Critical'], review: ['warn', '◆ Review'], ok: ['good', '✓ No issues found'], nodata: ['none', '○ Not assessed'],
     short: ['bad', '▲ Short'], tight: ['warn', '◆ Tight'], unknown: ['none', '○ Budget not known']};
   var day = function (d) { return d ? human(d) : ''; };
-  var SIGNED = typeof SESSION !== 'undefined' && SESSION;
+  var SIGNED = typeof SESSION !== 'undefined' && SESSION, TEAM = SIGNED && SESSION.team > 1;
 
   var css = document.createElement('style');
   css.textContent =
@@ -169,7 +169,7 @@
     });
     var ck = q('#kc-clock'); if (ck) ck.remove();                      // the same numbers are in the Claim clock fold
     [].forEach.call(box.querySelectorAll('.duty tbody tr'), function (r) {
-      var n = r.cells[0].textContent.trim(); if (!FOLD[n]) return;
+      var n = r.cells[0].textContent.trim(); if (!FOLD[n] || /Not in your role/.test(r.cells[1].textContent)) return;
       r.cells[2].insertAdjacentHTML('beforeend', ' <button type="button" class="dlink" data-goto="compliance" data-fold="' + FOLD[n] + '" aria-label="See the records: ' + esc(n) + '">See the records</button>');
     });
     [].forEach.call(box.querySelectorAll('.dsec table'), function (t) {     // on phones each row becomes a small card, so it needs its headings
@@ -209,7 +209,8 @@
   var got = function () { return (WS.received || {})[S.b] || []; };
   function received() {
     var g = got(), t = g.reduce(function (a, r) { return a + r[1]; }, 0);
-    return '<div class="dgot" id="got"><div><b>' + (t ? 'You confirmed ' + money(t) + ' came in' : 'Has any of this money come in?') + '</b><span>' + (t ? plural(g.length, 'payment') + ', last one on ' + day(g[g.length - 1][0]) + '. ' : '') + 'You tell us, so we don\u2019t have to guess. We don\u2019t check it against your bank.</span></div>' +
+    if (!MAY.money) return t ? '<div class="dgot"><div><b>Your team recorded ' + money(t) + ' received</b><span>The Owner or Billing adds these.</span></div></div>' : '';
+    return '<div class="dgot" id="got"><div><b>' + (t ? (TEAM ? 'Your team' : 'You') + ' confirmed ' + money(t) + ' came in' : 'Has any of this money come in?') + '</b><span>' + (t ? plural(g.length, 'payment') + ', last one on ' + day(g[g.length - 1][0]) + '. ' : '') + 'You tell us, so we don\u2019t have to guess. We don\u2019t check it against your bank.</span></div>' +
       '<form id="gotf"><label for="gotv">Amount received</label><span class="r"><input id="gotv" inputmode="decimal" autocomplete="off" placeholder="For example 1,250" aria-describedby="gote"><button type="submit" class="dbtn">Record it</button>' + (g.length ? '<button type="button" class="dlink" id="gotu">Undo last</button>' : '') + '</span><small id="gote" role="alert"></small></form></div>';
   }
   function follow(v) {
@@ -385,13 +386,13 @@
   var mine = function (x) { return D.businesses.indexOf(x.k.slice(0, x.k.indexOf(':'))) >= 0; };
   function rowsHtml(list) {
     return '<div class="dwrap"><table class="dtab stack"><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Problem</th><th scope="col">What happened</th></tr></thead><tbody>' + list.map(function (x) {
-      return '<tr><td>' + esc(when(x.at)) + '</td><td data-l="Who">' + esc(WHO) + '</td><td data-l="Problem"><b>' + esc(problem(x.k)) + '</b><span class="w">' + esc(x.k.slice(0, x.k.indexOf(':'))) + '</span></td><td data-l="What happened">' + what(x) + '</td></tr>';
+      return '<tr><td>' + esc(when(x.at)) + '</td><td data-l="Who">' + esc(x.w || WHO) + '</td><td data-l="Problem"><b>' + esc(problem(x.k)) + '</b><span class="w">' + esc(x.k.slice(0, x.k.indexOf(':'))) + '</span></td><td data-l="What happened">' + what(x) + '</td></tr>';
     }).join('') + '</tbody></table></div>';
   }
   function historyPage() {
     var el = q('.body', hist), list = HIST.filter(mine), acc = wsMode === 'account', open = el.contains(document.activeElement) && document.activeElement.id;
     el.innerHTML = '<div class="dcard"><div class="dcta" style="margin:0 0 14px"><div><h3>Every step, with who and when</h3><p class="sub" style="margin:0">Keel adds a line when someone opens a problem, changes how it is going, writes a note or records money. ' +
-      (acc ? 'Lines cannot be edited. They are deleted only if you delete your account.' : 'You are not signed in, so this list stays in this browser and is easy to clear. With an account, Keel keeps it for you and lines cannot be edited.') + '</p></div>' +
+      (acc ? (TEAM ? 'Everyone in your team is listed. ' : '') + 'Lines cannot be edited. They go only if the Owner deletes the workspace.' : 'You are not signed in, so this list stays in this browser and is easy to clear. With an account, Keel keeps it for you and lines cannot be edited.') + '</p></div>' +
       (list.length ? '<button type="button" class="dbtn" id="histdl">Download the list</button>' : '') + '</div>' +
       (list.length ? rowsHtml(list.slice(0, 200)) + (list.length > 200 ? '<p class="dnote">Showing the latest 200. The download has more.</p>' : '') :
         '<p class="sub" style="margin:0 0 12px"><b>Nothing yet.</b> Go to Today and press Show me how. What you do will appear here.</p><button type="button" class="dbtn" data-goto="overview">Go to Today</button>') +
@@ -433,7 +434,7 @@
   document.addEventListener('click', function (e) {
     if (e.target.id !== 'gotu') return; got().pop(); if (!got().length) delete WS.received[S.b]; saveWS(); overview(); q('#gotv').focus({preventScroll: true});
   });
-  window.KeelDirector = {paint: paint, opened: opened, historyOf: function (et) { var k = stKey(et); return HIST.filter(function (x) { return x.k === k; }).slice(0, 5).map(function (x) { return '<li>' + esc(when(x.at)) + ' \u00b7 ' + esc(WHO) + ' \u00b7 ' + what(x) + '</li>'; }).join(''); }, askReceived: function () { setTimeout(function () { var g = q('#got'); if (!g) return; g.scrollIntoView({block: 'center'}); q('#gotv').focus({preventScroll: true}); }, 80); }};
+  window.KeelDirector = {paint: paint, opened: opened, historyOf: function (et) { var k = stKey(et); return HIST.filter(function (x) { return x.k === k; }).slice(0, 5).map(function (x) { return '<li>' + esc(when(x.at)) + ' \u00b7 ' + esc(x.w || WHO) + ' \u00b7 ' + what(x) + '</li>'; }).join(''); }, askReceived: function () { setTimeout(function () { var g = q('#got'); if (!g) return; g.scrollIntoView({block: 'center'}); q('#gotv').focus({preventScroll: true}); }, 80); }};
   var baseF = window.findings; window.findings = function () { var r = baseF.apply(this, arguments); tidyFindings(); return r; };
   var base = window.render;
   window.render = function () { var r = base.apply(this, arguments); paint(); return r; };

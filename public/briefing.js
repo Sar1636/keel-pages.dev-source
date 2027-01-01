@@ -118,11 +118,11 @@
         (pb.reviewed ? '<p class="small" style="margin:4px 0 0;color:var(--muted)">Playbook status: ' + esc(pb.reviewed) + '</p>' : '');
     } else h += '<p style="margin:0;color:var(--muted)">We don\'t have steps for this one yet. Open the detail to see what we spotted.</p>';
     h += '<div style="margin-top:16px"><label for="fixst" style="font-weight:600">How is it going?</label><br>' +
-      '<select id="fixst">' + STATUSES.map(function (x) { return '<option value="' + x[0] + '"' + (st.s === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>' +
-      '<div style="margin-top:12px"><label for="fixnote" style="font-weight:600">Leave yourself a note <span style="font-weight:400;color:var(--muted)">(only you can see it)</span></label>' +
+      '<select id="fixst"' + (MAY.edit ? '' : ' disabled') + '>' + STATUSES.map(function (x) { return '<option value="' + x[0] + '"' + (st.s === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>' +
+      (MAY.edit ? '' : '<p class="small" style="margin:6px 0 0;color:var(--muted)">Your role can look but not change this.</p>') + '<div style="margin-top:12px"' + (MAY.edit ? '' : ' hidden') + '><label for="fixnote" style="font-weight:600">Leave yourself a note <span style="font-weight:400;color:var(--muted)">(only you can see it)</span></label>' +
       '<textarea id="fixnote" rows="2" maxlength="1000">' + esc(st.note || '') + '</textarea>' +
       '<button type="button" class="fxb" data-savenote style="margin-top:6px">Save note</button></div><div id="fixhist"></div>' +
-      '<div class="fxrow"><button type="button" class="fxb p" data-resolve>It\'s done</button>' +
+      '<div class="fxrow">' + (MAY.edit ? '<button type="button" class="fxb p" data-resolve>It\'s done</button>' : '') +
       '<button type="button" class="fxb" data-open>See more detail</button>' +
       '<a class="fxb" href="/app/scans/latest">See the records</a>' +
       '<button type="button" class="fxb" data-close>Close</button></div>' +
