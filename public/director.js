@@ -35,6 +35,10 @@
     '.dtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 14px}' +
     '.dt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0}' +
     '.dt .l{font-size:14px;font-weight:600;color:var(--muted)}.dt .v{font-size:28px;line-height:1.2;font-weight:700;margin:6px 0 4px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}' +
+    '.dt svg{display:block;width:100%;height:auto;max-height:64px;margin:8px 0 6px;overflow:visible}.dt svg polyline{fill:none;stroke:var(--acc);stroke-width:2.5;stroke-linejoin:round}.dt svg circle{fill:var(--acc)}.dt .tr{font-size:15px;line-height:1.4;margin:0 0 2px}' +
+    '.whyl{display:flex;align-items:center;min-height:36px;padding:0;border:0;background:none;color:var(--acc);font:inherit;font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer}.whyl:focus-visible{outline:3px solid var(--ink);outline-offset:2px}tr.whyr>td{border-top:0!important;padding:0 0 14px!important}' +
+    '.whyb{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px 40px;background:var(--soft);border-radius:12px;padding:18px 20px}.whyb h4{margin:0 0 8px;font-size:16px}.whyb ol{margin:0;padding-left:22px}.whyb li{margin:0 0 5px;line-height:1.5}.whyb p{margin:0;font-size:14px;line-height:1.5;color:var(--muted)}.whyb .sure{display:flex;justify-content:space-between;font-weight:600}.whyb .meter{height:10px;border-radius:5px;background:var(--line);margin:8px 0 10px}.whyb .meter i{display:block;height:10px;border-radius:5px;background:var(--acc)}' +
+    '@media(max-width:700px){.whyb{grid-template-columns:minmax(0,1fr)}#needs tr.whyr{border-top:0!important;padding:0 0 12px!important}.whyl{min-height:44px}}' +
     '.dt .s{font-size:14px;color:var(--muted);line-height:1.4}.dt.sm{padding:14px 20px}.dt.sm .v{font-size:20px;margin:2px 0}' +
     '.dcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:0 0 16px}' +
     '.dcard h3{margin:0 0 4px;font-size:18px}.dcard .sub{margin:0 0 14px;color:var(--muted);font-size:15px;max-width:75ch;line-height:1.5}' +
@@ -95,7 +99,34 @@
     var s = snap();
     return (s.d || []).filter(function (x) { return !(x.et && {resolved: 1, not_an_issue: 1}[stOf(x.et).s]); });
   }
-  function tile(l, v, s, sm) { return '<div class="dt' + (sm ? ' sm' : '') + '"><div class="l">' + l + '</div><div class="v">' + v + '</div><div class="s">' + s + '</div></div>'; }
+  /* a key number with its own history: a small line, and the change since the week before. More is not good news here, so no green. */
+  function trend(pick) {
+    var a = []; for (var i = 0; i <= S.w; i++) { var z = snap(S.b, i).l; a.push(z ? pick(z) || 0 : null); }
+    a = a.slice(a.lastIndexOf(null) + 1);
+    if (a.length < 2) return '';
+    var n = a.length, now = a[n - 1], was = a[n - 2], d = Math.round(now) - Math.round(was), top = Math.max.apply(null, a), svg = '';
+    if (n > 2) {
+      var pt = a.map(function (v, i) { return [(4 + i * 192 / (n - 1)).toFixed(1), (40 - (top ? v / top : 0) * 34).toFixed(1)]; });
+      svg = '<svg viewBox="0 0 200 46" role="img" aria-label="Over ' + n + ' weeks: from ' + money(a[0]) + ' to ' + money(now) + ', highest ' + money(top) + '"><polyline points="' + pt.map(function (p) { return p.join(','); }).join(' ') + '"/><circle cx="' + pt[n - 1][0] + '" cy="' + pt[n - 1][1] + '" r="4"/></svg>';
+    }
+    return svg + '<div class="tr">' + (d ? '<b><span aria-hidden="true">' + (d > 0 ? '\u25B2' : '\u25BC') + '</span> ' + money(Math.abs(d)) + (d > 0 ? ' more' : ' less') + '</b> than ' : 'Same as ') + (D.mine ? 'your last scan' : 'last week') + '</div>';
+  }
+  /* plain reasons for an item on the list, built only from what the scan holds */
+  function why(x) {
+    var f = snap().f.filter(function (r) { return r[0] === x.et; })[0]; if (!f || !f[4]) return null;
+    var n = (/\d[\d,]*/.exec(x.title) || ['these'])[0], one = n === '1', r, ub = x.et === 'unbilled_shift';
+    if (ub) r = [(one ? 'This shift is' : 'All ' + n + ' shifts are') + ' on your roster as worked.', 'Keel looked through your invoices and found no line that matches ' + (one ? 'it' : 'them') + '.',
+      /before the deadline/.test(x.title) ? 'The last day to claim ' + (one ? 'it' : 'the first one') + ' is ' + day(x.due) + '.' : 'There are more than 14 days left to claim ' + (one ? 'it' : 'them') + '.'];
+    else if (x.et === 'double_billed') r = ['Some lines look like something you already billed.', 'Others may charge more than the rate on your roster.', 'It could be a simple mix-up, so a person should check before anything changes.'];
+    else return null;
+    return {r: r, p: Math.min(99, Math.round(f[4] * 100)), n: f[1], rev: f[7] || 0, what: ub ? 'unbilled shift' : 'line that looks billed twice', whats: ub ? 'unbilled shifts' : 'lines that look billed twice'};
+  }
+  function whyRow(w) {
+    return '<tr class="whyr" id="whybox"><td colspan="6"><div class="whyb"><div><h4>Why Keel thinks this</h4><ol>' + w.r.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol></div>' +
+      '<div><div class="sure"><span>How sure Keel is</span><span>' + w.p + '%</span></div><div class="meter" aria-hidden="true"><i style="width:' + w.p + '%"></i></div><p>' +
+      (w.n === 1 ? 'For the one ' + w.what + ' we found.' : 'Average across all ' + NUM.format(w.n) + ' ' + w.whats + '.') + (w.rev ? ' Keel is unsure about ' + NUM.format(w.rev) + ' of them and asks you to check ' + (w.rev === 1 ? 'it' : 'those') + '.' : '') + '</p></div></div></td></tr>';
+  }
+  function tile(l, v, s, sm, t) { return '<div class="dt' + (sm ? ' sm' : '') + '"><div class="l">' + l + '</div><div class="v">' + v + '</div>' + (t || '') + '<div class="s">' + s + '</div></div>'; }
 
   function incidentBox() {
     return (snap().i || []).map(function (o) {
@@ -241,18 +272,19 @@
     h += '<div class="dcard" id="needs"><h3>What needs you</h3><p class="sub">People\'s safety comes first, then anything with a deadline, then the money.' + (last() || !D.compliance || !D.compliance.by[S.b] ? '' : ' Worker and incident items are shown for the latest week only.') + '</p>' +
       (list.length ? '<div class="dwrap"><table class="dtab stack"><thead><tr><th scope="col">When</th><th scope="col">What to do</th><th scope="col" class="n">Worth</th><th scope="col">Who can help</th><th scope="col">By</th><th scope="col"><span class="sr">Action</span></th></tr></thead><tbody>' +
         (OPEN.list ? list : list.slice(0, 3)).map(function (x) {
-          return '<tr><td>' + pill(x.level, ICON[x.level] + ' ' + LV[x.level]) + '</td><td><b>' + esc(x.title) + '</b><span class="w">' + esc(x.why) + '</span></td><td class="n" data-l="Worth">' + (x.value ? money(x.value) + '<span class="w">' + esc(x.kind) + '</span>' : '') +
+          var w = why(x), on = w && OPEN.why === x.title, wt = on ? 'Hide why' : 'Why Keel thinks this';
+          return '<tr><td>' + pill(x.level, ICON[x.level] + ' ' + LV[x.level]) + '</td><td><b>' + esc(x.title) + '</b><span class="w">' + esc(x.why) + '</span>' + (w ? '<button type="button" class="whyl" data-why="' + esc(x.title) + '" aria-expanded="' + !!on + '"' + (on ? ' aria-controls="whybox"' : '') + ' aria-label="' + wt + ': ' + esc(x.title) + '">' + wt + '</button>' : '') + '</td><td class="n" data-l="Worth">' + (x.value ? money(x.value) + '<span class="w">' + esc(x.kind) + '</span>' : '') +
             '</td><td data-l="Who can help">' + esc(x.owner) + '</td><td data-l="By">' + (x.due ? (x.due <= D.weeks[S.w] ? 'Straight away' : day(x.due)) : '') + '</td><td>' +
-            (x.et ? '<button type="button" class="dbtn" data-fix="' + esc(x.et) + '" aria-label="Show me how: ' + esc(x.title) + '">Show me how</button>' : '<button type="button" class="dbtn" data-goto="' + esc(x.go) + '"' + target(x) + ' aria-label="Take a look: ' + esc(x.title) + '">Take a look</button>') + '</td></tr>';
+            (x.et ? '<button type="button" class="dbtn" data-fix="' + esc(x.et) + '" aria-label="Show me how: ' + esc(x.title) + '">Show me how</button>' : '<button type="button" class="dbtn" data-goto="' + esc(x.go) + '"' + target(x) + ' aria-label="Take a look: ' + esc(x.title) + '">Take a look</button>') + '</td></tr>' + (on ? whyRow(w) : '');
         }).join('') + '</tbody></table></div>' + (list.length > 3 ? '<button type="button" class="dbtn" data-list="1" aria-expanded="' + !!OPEN.list + '" style="margin-top:12px">' + (OPEN.list ? 'Show just the first three' : 'Show the other ' + (list.length - 3)) + '</button>' : '') : '<p class="sub" style="margin:0">Nothing needs you this week. Enjoy it.</p>') +
       '<p class="dnote">"Who can help" is our best guess at the role. You know your team better.</p></div>';
     h += incidentBox();
     h += follow(s.v);
     h += '<div class="dtiles">' +
-      tile('Claim within 14 days', money(dl.value), dl.count ? plural(dl.count, 'shift') + '. The first runs out ' + day(dl.first) : 'No deadlines close by') +
-      tile('Probably too late', money(row(l, 'lost').gross), row(l, 'lost').records ? plural(row(l, 'lost').records, 'item') + ' past the claim deadline. Only exceptional circumstances reopen them' : 'Nothing has passed its deadline') +
-      tile('People owe you', money(row(l, 'delayed').gross), 'Overdue invoices. Late, not lost') +
-      tile('You may need to repay', money(row(l, 'repayment').gross), 'It looks billed twice, or at too high a rate') + '</div>';
+      tile('Claim within 14 days', money(dl.value), dl.count ? plural(dl.count, 'shift') + '. The first runs out ' + day(dl.first) : 'No deadlines close by', 0, trend(function (z) { return z.deadline && z.deadline.value; })) +
+      tile('Probably too late', money(row(l, 'lost').gross), row(l, 'lost').records ? plural(row(l, 'lost').records, 'item') + ' past the claim deadline. Only exceptional circumstances reopen them' : 'Nothing has passed its deadline', 0, trend(function (z) { return row(z, 'lost').gross; })) +
+      tile('People owe you', money(row(l, 'delayed').gross), 'Overdue invoices. Late, not lost', 0, trend(function (z) { return row(z, 'delayed').gross; })) +
+      tile('You may need to repay', money(row(l, 'repayment').gross), 'It looks billed twice, or at too high a rate', 0, trend(function (z) { return row(z, 'repayment').gross; })) + '</div>';
     var ch = s.h && s.h.steps, gap = ch ? ch[0].hours - ch[1].hours : null;
     h += '<details class="dmore" id="morenum"' + (OPEN.morenum ? ' open' : '') + '><summary>More numbers</summary><div class="dtiles d3">' + tile('Urgent', String(crit), crit ? 'First on your list' : 'Nothing this week', 1) +
       tile('Hours worked, not billed', gap == null ? 'Not known' : NUM.format(Math.round(gap)), gap == null ? 'Needs a roster' : 'Last 13 weeks. Some may just be recent', 1) + '</div></details>';
@@ -414,9 +446,13 @@
   }
   loadHistory();
 
-  function paint() { [overview, pick, moneyPage, fundingPage, marginPage, cashPage, trends, tidyFindings, foldCompliance, steps].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('director', f.name, e); } }); }
+  function paint() { [overview, pick, moneyPage, fundingPage, marginPage, cashPage, trends, tidyFindings, foldCompliance, steps].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('director', f.name, e); } }); document.dispatchEvent(new Event('keel-painted')); }
+  /* how many urgent items each page holds, for the badges in the menu */
+  function urgent() { var n = {}; if (!snap().l) return n; decisions().forEach(function (x) { if (x.level === 'critical') n[x.go] = (n[x.go] || 0) + 1; }); return n; }
   exec.addEventListener('toggle', function (e) { if (e.target.id === 'morenum') OPEN.morenum = e.target.open; }, true);
   document.addEventListener('click', function (e) {
+    var yb = e.target.closest && e.target.closest('button[data-why]');
+    if (yb) { var yt = yb.getAttribute('data-why'); OPEN.why = OPEN.why === yt ? null : yt; overview(); trends(); [].some.call(document.querySelectorAll('button[data-why]'), function (x) { if (x.getAttribute('data-why') === yt) { x.focus(); return true; } }); return; }
     if (e.target.closest && e.target.closest('button[data-list]')) { OPEN.list = !OPEN.list; overview(); var lb = q('button[data-list]'); if (lb) lb.focus(); return; }
     var b = e.target.closest && e.target.closest('button[data-inc]');
     if (b) { setStatus(b.getAttribute('data-inc'), {s: b.getAttribute('data-to')}); if (b.getAttribute('data-to') === 'open') delete WS.status[stKey(b.getAttribute('data-inc'))]; paint(); if (typeof say === 'function') say('Incident updated.'); }
@@ -434,7 +470,7 @@
   document.addEventListener('click', function (e) {
     if (e.target.id !== 'gotu') return; got().pop(); if (!got().length) delete WS.received[S.b]; saveWS(); overview(); q('#gotv').focus({preventScroll: true});
   });
-  window.KeelDirector = {paint: paint, opened: opened, historyOf: function (et) { var k = stKey(et); return HIST.filter(function (x) { return x.k === k; }).slice(0, 5).map(function (x) { return '<li>' + esc(when(x.at)) + ' \u00b7 ' + esc(x.w || WHO) + ' \u00b7 ' + what(x) + '</li>'; }).join(''); }, askReceived: function () { setTimeout(function () { var g = q('#got'); if (!g) return; g.scrollIntoView({block: 'center'}); q('#gotv').focus({preventScroll: true}); }, 80); }};
+  window.KeelDirector = {paint: paint, urgent: urgent, opened: opened, historyOf: function (et) { var k = stKey(et); return HIST.filter(function (x) { return x.k === k; }).slice(0, 5).map(function (x) { return '<li>' + esc(when(x.at)) + ' \u00b7 ' + esc(x.w || WHO) + ' \u00b7 ' + what(x) + '</li>'; }).join(''); }, askReceived: function () { setTimeout(function () { var g = q('#got'); if (!g) return; g.scrollIntoView({block: 'center'}); q('#gotv').focus({preventScroll: true}); }, 80); }};
   var baseF = window.findings; window.findings = function () { var r = baseF.apply(this, arguments); tidyFindings(); return r; };
   var base = window.render;
   window.render = function () { var r = base.apply(this, arguments); paint(); return r; };

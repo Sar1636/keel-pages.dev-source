@@ -25,6 +25,15 @@
     '@media(min-width:701px){.secnav .moresel{display:none!important}}@media(max-width:700px){#morebtn,#morepanel{display:none!important}}#morebtn{flex:0 0 auto;align-self:center;min-height:36px;margin-top:-3px;margin-left:4px;padding:0 14px;border:1px solid transparent;border-radius:10px;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer}#morebtn:hover,#morebtn[aria-expanded=true]{background:var(--soft);color:var(--ink)}#morebtn.on{color:var(--acc);border-color:var(--acc)}#morebtn:focus-visible,#morepanel button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}' +
     '#morepanel{position:absolute;top:100%;left:0;right:0;z-index:36;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 14px 30px rgba(10,25,40,.16)}#morepanel[hidden]{display:none}#morepanel .g{max-width:var(--page,1200px);margin:0 auto;padding:18px var(--gutter,16px) 20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}#morepanel h3{margin:0 0 6px;padding:0 10px;font-size:14px;color:var(--muted);font-weight:600}#morepanel button{display:block;width:100%;text-align:left;padding:9px 10px;min-height:44px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;cursor:pointer}#morepanel button:hover{background:var(--soft)}#morepanel button b{display:block;font-size:15px;font-weight:600}#morepanel button span{display:block;font-size:14px;color:var(--muted);line-height:1.35}#morepanel button[aria-current]{background:var(--soft)}@media(max-width:1000px){#morepanel .g{grid-template-columns:repeat(2,minmax(0,1fr))}}@media print{#morepanel,#morebtn{display:none!important}}' +
     '#askfab{flex:0 0 auto;margin-left:auto;align-self:center;min-height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--acc);background:var(--acc);color:var(--card);font:inherit;font-size:15px;font-weight:600;cursor:pointer}#askfab:focus-visible,.moresel:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}@media print{#askfab{display:none}}' +
+    /* wide screens: every page in a menu on the left, in the same groups as the More list. Narrower screens keep the row, phones keep one list. */
+    '#side{display:none}.ug{display:inline-block;padding:2px 9px;border-radius:999px;background:#fbe3e3;color:#8a1c1c;font-size:13px;font-weight:700;white-space:nowrap}:root[data-theme=dark] .ug,:root[data-theme=dark] .secnav a[data-ug]::after{background:#4a2224;color:#ffd0cc}' +
+    '.secnav a[data-ug]::after{content:attr(data-ug);margin-left:7px;padding:1px 8px;border-radius:999px;background:#fbe3e3;color:#8a1c1c;font-size:13px;font-weight:700}' +
+    '.me{display:inline-flex;align-items:center;gap:10px;flex:none;min-height:44px;padding:3px 16px 3px 4px;border-radius:999px;background:var(--soft);color:var(--ink);text-decoration:none;line-height:1.2}.me i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;background:#99d5cf;color:#0c3331;font-style:normal;font-size:14px;font-weight:700}.me b{display:block;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600}.me small{display:block;font-size:13px;color:var(--muted)}.me:hover{filter:brightness(1.12)}.me:focus-visible{outline:3px solid var(--focus,#c98a12);outline-offset:2px}@media(max-width:1180px){.me{padding:3px;background:none}.me span{display:none}}@media(max-width:480px){.me{display:none}}@media print{.me{display:none!important}}' +
+    '@media screen and (min-width:1100px){body.hasside .secnav{display:none}body.hasside #side{display:flex;flex-direction:column;position:fixed;left:0;top:var(--side-top,64px);bottom:0;width:256px;box-sizing:border-box;padding:16px 14px 20px;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);z-index:30}' +
+    '#side h3{margin:16px 0 4px;padding:0 12px;font-size:14px;font-weight:600;color:var(--muted)}#side ul{list-style:none;margin:0;padding:0}#side a,#side .sb{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;min-height:40px;padding:4px 12px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:500;line-height:1.3;text-align:left;text-decoration:none;cursor:pointer}#side a:hover,#side .sb:hover{background:var(--soft)}#side a[aria-current]{background:var(--acc);color:var(--card);font-weight:600}#side a:focus-visible,#side .sb:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}#side #askfab{margin:18px 0 0;align-self:stretch;min-height:44px;flex:none}' +
+    'body.hasside .kbar .in,body.hasside .demobar .in{max-width:none!important;padding-left:22px!important;padding-right:22px!important}body.hasside>:is([role=group],[role=status]):not(#ticker)>div{max-width:none!important;padding-left:22px!important;padding-right:22px!important}body.hasside>.wrap{margin-left:calc(256px + max(0px,(100vw - 256px - var(--page,1200px)) / 2))!important;padding-left:clamp(20px,2.6vw,40px)!important;padding-right:clamp(20px,2.6vw,40px)!important}body.hasside .askbar{left:256px}' +
+    'body.hasside .dhero{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}body.hasside .dhero .big{font-size:clamp(28px,2.6vw,42px)}}' +
+    '@media screen and (min-width:1100px) and (max-width:1419px){body.hasside[data-tab=overview] #pick{justify-self:start;margin-top:10px}body.hasside[data-tab=overview] :is(#sub,#asof){max-width:none!important}}@media screen and (min-width:1420px) and (max-width:1499px){body.hasside[data-tab=overview] :is(#sub,#asof){max-width:490px!important}}' +
     'body.nofin .secnav a[href="#funding"],body.nocomp .secnav a[href="#compliance"]{display:none!important}' +
     /* phones: one pick list instead of a strip that runs off the screen, and a shorter header */
     '@media(max-width:700px){.secnav .in{overflow:visible;gap:10px;padding-top:6px;padding-bottom:6px}.secnav a{display:none!important}.secnav .moresel{flex:1 1 auto;min-width:0;min-height:44px;margin:0;font-size:16px}#askfab{min-height:44px;font-size:16px}.kbar .hdr .searchbtn,.kbar .hdrexport{display:none!important}.kbar .in .brandbox{flex:1 1 auto!important;width:auto!important}.kbar .in .hdr{flex:0 0 auto!important;width:auto!important}}' +
@@ -167,7 +176,7 @@
       s.classList.toggle('tabhid', hide);
       if (hide) s.setAttribute('aria-hidden', 'true'); else s.removeAttribute('aria-hidden');
     });
-    paintCurrent();
+    paintCurrent(); paintSide();
   }
   function paintCurrent() {
     var ms = q('.moresel'); if (ms && PHONE.matches) { ms.value = all ? '*' : active; ms.classList.add('on'); } else if (ms) { var a0 = ADV.filter(function (x) { return x[0] === active; })[0]; if (mb) { mb.textContent = (!all && a0 ? 'More: ' + a0[1] : 'More') + ' \u25BE'; mb.classList.toggle('on', !all && !!a0); } }
@@ -208,6 +217,42 @@
       }).join('') + '</div>';
     }).join('') + '</div>';
   }
+  /* ---------------- the side menu, its urgent badges, and who is signed in ---------------- */
+  var side, WIDE = matchMedia('(min-width:1100px)');
+  function urgentBy() { return window.KeelDirector && window.KeelDirector.urgent ? window.KeelDirector.urgent() : {}; }
+  function paintSide() {
+    if (!side) return;
+    var u = urgentBy(), link = function (x) { return '<li><a href="#' + x[0] + '"' + (!all && x[0] === active ? ' aria-current="page"' : '') + '><span>' + x[1] + '</span>' + (u[x[0]] ? '<span class="ug">' + u[x[0]] + ' urgent</span>' : '') + '</a></li>'; };
+    var h = '<ul class="smain">' + MAIN.filter(function (x) { return has(x[0]); }).map(link).join('') + '</ul>' + GROUPS.map(function (g, i) {
+      var on = g[1].filter(function (x) { return x[0] === '*' || has(x[0]); }); if (!on.length) return '';
+      return '<h3 id="sg' + i + '">' + g[0] + '</h3><ul aria-labelledby="sg' + i + '">' + on.map(function (x) { return x[0] === '*' ? '<li><button type="button" class="sb" data-all="1">' + (all ? 'One page at a time' : 'Everything on one page') + '</button></li>' : link(x); }).join('') + '</ul>';
+    }).join('');
+    if (side.dataset.sig !== h) { var f = side.contains(document.activeElement) && document.activeElement.getAttribute('href'); side.dataset.sig = h; q('.sl', side).innerHTML = h; if (f) { var b = q('a[href="' + f + '"]', side); if (b) b.focus({preventScroll: true}); } }
+    qa('.secnav a').forEach(function (a) { var n = u[a.getAttribute('href').slice(1)], t = n ? n + ' urgent' : null; if (a.getAttribute('data-ug') !== t) { if (t) a.setAttribute('data-ug', t); else a.removeAttribute('data-ug'); } });
+    if (showBtn) qa('option', showBtn).forEach(function (o) { var m = MAIN.filter(function (x) { return x[0] === o.value; })[0]; if (m) o.textContent = m[1] + (u[m[0]] ? ' (' + u[m[0]] + ' urgent)' : ''); });
+  }
+  function placeSide() {
+    var bar = q('header.kbar'), ask = q('#askfab'); if (!bar || !side) return;
+    document.documentElement.style.setProperty('--side-top', Math.max(0, bar.getBoundingClientRect().bottom) + 'px');
+    if (ask) { if (WIDE.matches && ask.parentNode !== side) side.appendChild(ask); else if (!WIDE.matches && nav && ask.parentNode !== nav) nav.appendChild(ask); }
+  }
+  function addSide(sel) {
+    if (side) return;
+    side = document.createElement('nav'); side.id = 'side'; side.setAttribute('aria-label', 'Dashboard pages'); side.innerHTML = '<div class="sl"></div>';
+    nav.parentNode.after(side); document.body.classList.add('hasside');
+    side.addEventListener('click', function (e) { if (e.target.closest('button[data-all]')) { sel.value = '*'; sel.dispatchEvent(new Event('change')); paintSide(); var b = q('button[data-all]', side); if (b) b.focus(); } });
+    document.addEventListener('keel-painted', function () { fillMore(sel); paintCurrent(); paintSide(); });
+    WIDE.addEventListener('change', function () { placeSide(); dispatchEvent(new Event('resize')); });
+    addEventListener('scroll', function () { requestAnimationFrame(placeSide); }, {passive: true}); addEventListener('resize', placeSide);
+    paintSide(); placeSide(); setTimeout(placeSide, 400); dispatchEvent(new Event('resize'));
+  }
+  function addMe() {
+    var h = q('header.kbar #menu'); if (typeof SESSION === 'undefined' || !SESSION || !h || q('.me')) return;
+    var n = (SESSION.name || SESSION.email || '').trim(), i = n.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
+    var r = SESSION.seen_as ? 'Viewing as ' + SESSION.role : SESSION.role || '', a = document.createElement('a');
+    a.className = 'me'; a.href = '/app/team'; a.setAttribute('aria-label', 'Signed in as ' + n + (r ? ', ' + r : '') + '. Open team and roles');
+    a.innerHTML = '<i aria-hidden="true">' + esc(i) + '</i><span><b>' + esc(n) + '</b><small>' + esc(r) + '</small></span>'; h.before(a);
+  }
   function addMore(sel) {
     mb = document.createElement('button'); mb.type = 'button'; mb.id = 'morebtn'; mb.textContent = 'More \u25BE'; mb.setAttribute('aria-expanded', 'false'); mb.setAttribute('aria-controls', 'morepanel');
     mp = document.createElement('div'); mp.id = 'morepanel'; mp.hidden = true; sel.before(mb); nav.parentNode.appendChild(mp);
@@ -231,7 +276,7 @@
     });
     new MutationObserver(paintCurrent).observe(nav, {subtree: true, attributes: true, attributeFilter: ['aria-current']});   // the page's own scroll marker must not override the open tab
     nav.appendChild(more); addMore(more);
-    showBtn = more; return true;
+    showBtn = more; addSide(more); addMe(); return true;
   }
   document.addEventListener('click', function (e) {
     if (all) return;
@@ -257,7 +302,7 @@
   function askPad() {
     var a = q('.askbar'); if (!a || !nav || q('#askfab')) return;
     var b = document.createElement('button'); b.type = 'button'; b.id = 'askfab'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'askbar'); b.textContent = 'Ask Keel';
-    nav.appendChild(b);
+    nav.appendChild(b); placeSide();
     var set = function (on) { a.classList.toggle('open', on); b.setAttribute('aria-expanded', String(on)); b.textContent = on ? 'Close' : 'Ask Keel'; var i = q('input[type=text]', a); if (on && i) i.focus(); };
     b.addEventListener('click', function () { set(!a.classList.contains('open')); });
     a.addEventListener('keydown', function (e) { if (e.key === 'Escape') { set(false); b.focus(); } });
