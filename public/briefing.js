@@ -160,11 +160,12 @@
     var secs = sections(), t = secs.filter(function (s) { return s.id === id; })[0];
     if (!t) return;
     active = id;
+    if (all && scrollTop) { all = false; store.set('keel-dash-all', false); if (showBtn) fillMore(showBtn); }   // choosing a page always opens that page, never a place on the long one
     if (all) { t.scrollIntoView({behavior: reduce() ? 'auto' : 'smooth', block: 'start'}); return; }
     applyTabs();
-    if (scrollTop) {
-      var top = (main.getBoundingClientRect().top + scrollY) - ((parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 110) + 12);
-      window.scrollTo({top: Math.max(0, Math.min(top, scrollY > top ? top : scrollY)), behavior: reduce() ? 'auto' : 'smooth'});
+    if (scrollTop) {                                     // start at the top at once: nothing slides, and the header and side menu stay where they are
+      var over = 0, el = q('header.kbar'); while (el && (el = el.previousElementSibling)) if (!/fixed|absolute/.test(getComputedStyle(el).position)) over += el.offsetHeight;
+      window.scrollTo({top: Math.min(scrollY, over), behavior: 'instant'}); placeSide();
       var h = q('h2', t); if (h) { h.setAttribute('tabindex', '-1'); h.focus({preventScroll: true}); }
     }
     say2((qa('.secnav a').filter(function (a) { return a.getAttribute('href') === '#' + id; })[0] || {textContent: id}).textContent + ' section.');
@@ -279,9 +280,8 @@
     showBtn = more; addSide(more); addMe(); return true;
   }
   document.addEventListener('click', function (e) {
-    if (all) return;
     var a = e.target.closest && e.target.closest('a[href^="#"]');
-    if (!a) return;
+    if (!a || (all && !a.closest('#side,.secnav'))) return;
     var id = a.getAttribute('href').slice(1), t = id && document.getElementById(id);
     var s = sectionOf(t) || (t && t.matches && t.matches('main > section[id]') ? t : null);
     if (!s) return;
