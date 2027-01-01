@@ -14,7 +14,7 @@
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode: keep going */ } }
   };
 
-  var ADVCSS = ['fix', 'funding', 'cash', 'margin', 'pulse', 'live-demo', 'portfolio', 'compare', 'ai', 'evidence', 'quality', 'about'].map(function (i) { return '.secnav a[href="#' + i + '"]'; }).join(',') + '{display:none!important}';
+  var ADVCSS = ['fix', 'history', 'protect', 'funding', 'cash', 'margin', 'pulse', 'live-demo', 'portfolio', 'compare', 'ai', 'evidence', 'quality', 'about'].map(function (i) { return '.secnav a[href="#' + i + '"]'; }).join(',') + '{display:none!important}';
   var css = document.createElement('style');
   css.textContent =
     '.tabhid{position:relative!important;display:block!important;height:0!important;overflow:hidden!important;visibility:hidden!important;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;border:0!important}' +
@@ -43,7 +43,7 @@
     '@media print{.tabhid{all:revert}.ctlwrap>summary,#fixdlg{display:none!important}}';
   document.head.appendChild(css);
 
-  var ADV = [['fix', 'How to fix it'], ['pulse', 'Early warnings'], ['portfolio', 'All your businesses'], ['compare', 'Compare two weeks'], ['live-demo', 'Run a live demo scan'], ['ai', 'AI readiness'], ['evidence', 'Data quality'], ['quality', 'How accurate is Keel?'], ['about', 'About Keel'], ['funding', 'Funding (preview)'], ['cash', 'Cash flow (preview)'], ['margin', 'Your properties (preview)']];
+  var ADV = [['fix', 'How to fix it'], ['history', 'Who did what'], ['pulse', 'Early warnings'], ['portfolio', 'All your businesses'], ['compare', 'Compare two weeks'], ['live-demo', 'Run a live demo scan'], ['protect', 'How your data is protected'], ['ai', 'AI readiness'], ['evidence', 'Data quality'], ['quality', 'How accurate is Keel?'], ['about', 'About Keel'], ['funding', 'Funding (preview)'], ['cash', 'Cash flow (preview)'], ['margin', 'Your properties (preview)']];
   function say2(t) { if (typeof say === 'function') say(t); }
 
   /* the decisions list (director.js) opens the Fix this panel and jumps between sections */
@@ -88,7 +88,7 @@
         if (sel) { setStatus(fixEt, {s: sel.value}); afterChange('status updated'); }
       });
     }
-    paintFix(); dlg.showModal();
+    paintFix(); dlg.showModal(); if (window.KeelDirector) window.KeelDirector.opened(et);
     var h = q('#fixh', dlg); if (h) h.focus();
   }
   function afterChange(msg) {
@@ -121,16 +121,22 @@
       '<select id="fixst">' + STATUSES.map(function (x) { return '<option value="' + x[0] + '"' + (st.s === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>' +
       '<div style="margin-top:12px"><label for="fixnote" style="font-weight:600">Leave yourself a note <span style="font-weight:400;color:var(--muted)">(only you can see it)</span></label>' +
       '<textarea id="fixnote" rows="2" maxlength="1000">' + esc(st.note || '') + '</textarea>' +
-      '<button type="button" class="fxb" data-savenote style="margin-top:6px">Save note</button></div>' +
+      '<button type="button" class="fxb" data-savenote style="margin-top:6px">Save note</button></div><div id="fixhist"></div>' +
       '<div class="fxrow"><button type="button" class="fxb p" data-resolve>It\'s done</button>' +
       '<button type="button" class="fxb" data-open>See more detail</button>' +
       '<a class="fxb" href="/app/scans/latest">See the records</a>' +
       '<button type="button" class="fxb" data-close>Close</button></div>' +
       '<p class="small" style="margin:12px 0 0;color:var(--muted)">Keel only looks, it never touches your records or sends claims. These steps are for you or your bookkeeper.</p></div>';
     var sc = dlg.firstElementChild ? dlg.firstElementChild.scrollTop : 0;
-    dlg.innerHTML = h; progress();
+    dlg.innerHTML = h; progress(); paintHist();
     if (keepScroll && dlg.firstElementChild) dlg.firstElementChild.scrollTop = sc;
   }
+  function paintHist() {
+    var b = dlg && q('#fixhist', dlg); if (!b || !window.KeelDirector) return;
+    var li = window.KeelDirector.historyOf(fixEt);
+    b.innerHTML = li ? '<h3 style="margin:16px 0 4px;font-size:16px">What has happened so far</h3><ul style="margin:0;padding-left:20px;line-height:1.6;font-size:15px">' + li + '</ul>' : '';
+  }
+  document.addEventListener('keel-history', paintHist);
   function openInFindings(et) {
     setTab('findings', false);
     S.open.add(et); if (typeof findings === 'function') findings();
@@ -189,8 +195,8 @@
   /* computers: the other pages open in one grouped panel, each with a line saying what it is for */
   var GROUPS = [
     ['See the trend', [['pulse', 'Early warnings', 'Changes that are not normal for you'], ['compare', 'Compare two weeks', 'What got better or worse'], ['portfolio', 'All your businesses', 'For groups with more than one']]],
-    ['Get it done', [['fix', 'How to fix it', 'Every fix, most urgent first'], ['live-demo', 'Run a live demo scan', 'Watch Keel check a set of books'], ['*', '', '']]],
-    ['Can I trust it?', [['quality', 'How accurate is Keel?', 'Every check, scored'], ['evidence', 'Data quality', 'How complete your records are'], ['ai', 'AI readiness', 'Which automations would be safe'], ['about', 'About Keel', 'The people, data and standards']]],
+    ['Get it done', [['fix', 'How to fix it', 'Every fix, most urgent first'], ['history', 'Who did what', 'Every step, with who and when'], ['live-demo', 'Run a live demo scan', 'Watch Keel check a set of books'], ['*', '', '']]],
+    ['Can I trust it?', [['protect', 'How your data is protected', 'One picture, four steps'], ['quality', 'How accurate is Keel?', 'Every check, scored'], ['evidence', 'Data quality', 'How complete your records are'], ['ai', 'AI readiness', 'Which automations would be safe'], ['about', 'About Keel', 'The people, data and standards']]],
     ['Coming next', [['funding', 'Funding', 'Preview with invented numbers'], ['cash', 'Cash flow', 'Preview with invented numbers'], ['margin', 'Your properties', 'Preview with invented numbers']]]
   ];
   var mb, mp;

@@ -79,6 +79,7 @@
   var money_ = section('money', 'Money', ov), comp = q('#compliance'), fx = q('#fix'), fi = q('#findings');
   if (fi && fx) fi.after(fx);
   var fund = section('funding', 'Funding', fx || money_), marg = section('margin', 'Your properties', fund), cash = section('cash', 'Cash flow', marg);
+  var hist = section('history', 'Who did what', fx || money_), prot = section('protect', 'How your data is protected', cash);
   if (comp) cash.after(comp);
   if (comp && q('#pulse')) comp.after(q('#pulse'));
 
@@ -218,7 +219,7 @@
     return '<div class="dcard dflow" id="follow"><h3>What happened after Keel spoke up</h3><p class="sub">' + (D.mine ? 'Since your first scan' : 'Since ' + day(D.weeks[0])) + ', Keel has flagged ' + plural(v.billed_n + v.waiting_n, 'shift') + ' worth ' + money(tot) + ' that had gone more than three weeks without a bill.</p>' +
       '<div class="bar" aria-hidden="true">' + (v.paid ? '<i class="a" style="width:' + pc(v.paid) + '"></i>' : '') + (open ? '<i class="b" style="width:' + pc(open) + '"></i>' : '') + (v.waiting ? '<i class="c" style="width:' + pc(v.waiting) + '"></i>' : '') + '</div><div class="kk">' +
       c('a', v.paid, 'Billed and paid', plural(v.paid_n, 'shift')) + c('b', open, 'Billed, waiting to be paid', plural(on, 'shift')) + c('c', v.waiting, 'Still not billed', plural(v.waiting_n, 'shift') + ', including any draft invoices') + '</div>' +
-      '<p class="dnote">This shows what was billed after Keel flagged it. It does not prove Keel was the reason.</p>' + received() + '</div>';
+      '<p class="dnote">This shows what was billed after Keel flagged it. It does not prove Keel was the reason. <button type="button" class="dlink" data-goto="history">See who did what</button></p>' + received() + '</div>';
   }
 
   function overview() {
@@ -334,6 +335,84 @@
       '<p class="dnote"><b>Assumes:</b> ' + c.assumptions.map(esc).join('. ') + '.</p></div>';
   }
 
+  /* ---------- who did what: signed in, the server keeps the list; signed out, this browser keeps a small one ---------- */
+  var PROTECT = '<style>.pf{list-style:none;margin:0;padding:0!important;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px;counter-reset:pf}.pf li{position:relative;margin:0;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);line-height:1.5;font-size:15px}.pf li:before{counter-increment:pf;content:counter(pf);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--card);font-weight:700;font-size:15px;margin:0 0 8px}.pf li:not(:last-child):after{content:"\\2192";position:absolute;right:-26px;top:50%;transform:translateY(-50%);font-size:22px;color:var(--acc)}.pf b{display:block;font-size:17px;margin:0 0 4px}.pf .in{border:2px solid var(--acc)}.pfn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 30px;margin:18px 0 0}.pfn p{margin:0;font-size:15px;line-height:1.5}@media(max-width:900px){.pf{grid-template-columns:minmax(0,1fr)}.pf li:not(:last-child):after{content:"\\2193";right:auto;left:50%;top:auto;bottom:-29px;transform:translateX(-50%)}.pfn{grid-template-columns:minmax(0,1fr)}}</style><ol class="pf"><li><b>Your records</b>Invoices, roster and client list. Keel reads them only after you agree, and never writes back.</li><li class="in"><b>Names are hidden</b>Names, emails, phone numbers and addresses are swapped for codes before the checks run.</li><li class="in"><b>Keel checks</b>It looks for missed bills, deadlines and duplicates. It works with the codes, not the names.</li><li><b>A person decides</b>When Keel is not sure, it asks you. You make every change yourself, in your own system.</li></ol><div class="pfn"><p><b>What is kept:</b> an encrypted report, for a limited time. The files you send are deleted after the scan. Your data never trains a model.</p><p><b>Not done yet:</b> Keel has no independent security test and no ISO 27001 certificate. Until the Australian-hosted service opens, please use made-up data only.</p></div>';
+  var HIST = [], WHO = 'You', HKEY = 'keel-history', was = null, HMAX = 300;
+  var copyWS = function () { return JSON.parse(JSON.stringify({status: WS.status || {}, received: WS.received || {}})); };
+  var stName = function (s) { return STNAME[s] || 'To do'; };
+  function what(x) {
+    if (x.a === 'opened') return 'Opened it';
+    if (x.a === 'status') return 'Changed it from <b>' + esc(stName(x.f)) + '</b> to <b>' + esc(stName(x.t)) + '</b>';
+    if (x.a === 'note') return x.t === 'added' ? 'Added a note' : x.t === 'removed' ? 'Removed the note' : 'Changed the note';
+    return (x.a === 'received' ? 'Recorded <b>' : 'Took back the record of <b>') + money(x.v) + '</b> received';
+  }
+  function problem(k) { var t = k.slice(k.indexOf(':') + 1); return t === 'money' ? 'Money received' : t.indexOf('incident:') === 0 ? 'Ongoing problem since ' + day(t.slice(-10)) : LABEL(t); }
+  function when(t) { var d = new Date(t); return isNaN(d) ? '' : d.toLocaleString('en-AU', {day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit'}); }
+  function keep(rows) {
+    var t = new Date().toISOString(); rows.forEach(function (x) { x.at = t; HIST.unshift(x); }); HIST = HIST.slice(0, HMAX);
+    try { localStorage.setItem(HKEY, JSON.stringify(HIST)); } catch (e) { /* private mode: keep going */ }
+  }
+  function diff(a, b) {                                          // the same rules as platform/history.py
+    var out = [], keys = function (x, y) { return Object.keys(Object.assign({}, x, y)).sort(); };
+    keys(a.status, b.status).forEach(function (k) {
+      var p = a.status[k] || {}, n = b.status[k] || {}, s0 = p.s || 'open', s1 = n.s || 'open', n0 = p.note || '', n1 = n.note || '';
+      if (s0 !== s1) out.push({k: k, a: 'status', f: s0, t: s1});
+      if (n0 !== n1) out.push({k: k, a: 'note', t: !n0 ? 'added' : !n1 ? 'removed' : 'changed'});
+    });
+    keys(a.received, b.received).forEach(function (g) {
+      var p = a.received[g] || [], n = b.received[g] || [], i = 0;
+      while (i < Math.min(p.length, n.length) && String(p[i]) === String(n[i])) i++;
+      p.slice(i).forEach(function (r) { out.push({k: g + ':money', a: 'undone', v: r[1]}); });
+      n.slice(i).forEach(function (r) { out.push({k: g + ':money', a: 'received', v: r[1]}); });
+    });
+    return out;
+  }
+  function loadHistory() {
+    if (wsMode === 'account') return fetch('/app/api/history', {credentials: 'same-origin', cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : Promise.reject(r); })
+      .then(function (d) { HIST = d.rows || []; WHO = d.who || 'You'; }).catch(function () { /* keep what is on screen */ }).then(historyPage);
+    historyPage();
+  }
+  document.addEventListener('keel-saved', function () {
+    if (wsMode !== 'account') { var n = copyWS(); keep(diff(was || {status: {}, received: {}}, n)); was = n; }
+    loadHistory();
+  });
+  function opened(et) {
+    var k = stKey(et), today = new Date().toDateString();
+    if (wsMode === 'account') { fetch('/app/api/history/opened', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-Keel-CSRF': SESSION.csrf}, body: JSON.stringify({k: k})}).then(loadHistory, function () {}); return; }
+    if (!HIST.some(function (x) { return x.a === 'opened' && x.k === k && new Date(x.at).toDateString() === today; })) keep([{k: k, a: 'opened'}]);
+    historyPage();
+  }
+  var mine = function (x) { return D.businesses.indexOf(x.k.slice(0, x.k.indexOf(':'))) >= 0; };
+  function rowsHtml(list) {
+    return '<div class="dwrap"><table class="dtab stack"><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Problem</th><th scope="col">What happened</th></tr></thead><tbody>' + list.map(function (x) {
+      return '<tr><td>' + esc(when(x.at)) + '</td><td data-l="Who">' + esc(WHO) + '</td><td data-l="Problem"><b>' + esc(problem(x.k)) + '</b><span class="w">' + esc(x.k.slice(0, x.k.indexOf(':'))) + '</span></td><td data-l="What happened">' + what(x) + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+  function historyPage() {
+    var el = q('.body', hist), list = HIST.filter(mine), acc = wsMode === 'account', open = el.contains(document.activeElement) && document.activeElement.id;
+    el.innerHTML = '<div class="dcard"><div class="dcta" style="margin:0 0 14px"><div><h3>Every step, with who and when</h3><p class="sub" style="margin:0">Keel adds a line when someone opens a problem, changes how it is going, writes a note or records money. ' +
+      (acc ? 'Lines cannot be edited. They are deleted only if you delete your account.' : 'You are not signed in, so this list stays in this browser and is easy to clear. With an account, Keel keeps it for you and lines cannot be edited.') + '</p></div>' +
+      (list.length ? '<button type="button" class="dbtn" id="histdl">Download the list</button>' : '') + '</div>' +
+      (list.length ? rowsHtml(list.slice(0, 200)) + (list.length > 200 ? '<p class="dnote">Showing the latest 200. The download has more.</p>' : '') :
+        '<p class="sub" style="margin:0 0 12px"><b>Nothing yet.</b> Go to Today and press Show me how. What you do will appear here.</p><button type="button" class="dbtn" data-goto="overview">Go to Today</button>') +
+      '<p class="dnote">It shows what was done in Keel, not in Xero or your bank. The words in a note stay in the note.</p></div>';
+    if (open && q('#' + open)) q('#' + open).focus({preventScroll: true});
+    document.dispatchEvent(new Event('keel-history'));
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.id === 'histdl') {
+      if (wsMode === 'account') { location.href = '/app/history.csv'; return; }
+      download('keel-history.csv', [['when_utc', 'who', 'business', 'problem', 'what_happened']].concat(HIST.filter(mine).map(function (x) { return [x.at, WHO, x.k.slice(0, x.k.indexOf(':')), problem(x.k), what(x).replace(/<[^>]+>/g, '')]; })));
+    }
+    var b = e.target.closest && e.target.closest('button.expand[data-et]'); if (b && S.open.has(b.getAttribute('data-et'))) opened(b.getAttribute('data-et'));
+  });
+  q('.body', prot).innerHTML = '<div class="dcard"><h3>From your records to your decision</h3><p class="sub">The two steps with a green border run inside Keel.</p>' + PROTECT + '</div>';
+  if (wsMode !== 'account') {                                    // what was saved before this visit, so only new steps are added
+    try { was = JSON.parse(localStorage.getItem('keel-ws') || 'null'); HIST = JSON.parse(localStorage.getItem(HKEY) || '[]'); } catch (e) { HIST = []; }
+    was = {status: (was || {}).status || {}, received: (was || {}).received || {}}; if (!Array.isArray(HIST)) HIST = [];
+  }
+  loadHistory();
+
   function paint() { [overview, pick, moneyPage, fundingPage, marginPage, cashPage, trends, tidyFindings, foldCompliance, steps].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('director', f.name, e); } }); }
   exec.addEventListener('toggle', function (e) { if (e.target.id === 'morenum') OPEN.morenum = e.target.open; }, true);
   document.addEventListener('click', function (e) {
@@ -354,7 +433,7 @@
   document.addEventListener('click', function (e) {
     if (e.target.id !== 'gotu') return; got().pop(); if (!got().length) delete WS.received[S.b]; saveWS(); overview(); q('#gotv').focus({preventScroll: true});
   });
-  window.KeelDirector = {paint: paint, askReceived: function () { setTimeout(function () { var g = q('#got'); if (!g) return; g.scrollIntoView({block: 'center'}); q('#gotv').focus({preventScroll: true}); }, 80); }};
+  window.KeelDirector = {paint: paint, opened: opened, historyOf: function (et) { var k = stKey(et); return HIST.filter(function (x) { return x.k === k; }).slice(0, 5).map(function (x) { return '<li>' + esc(when(x.at)) + ' \u00b7 ' + esc(WHO) + ' \u00b7 ' + what(x) + '</li>'; }).join(''); }, askReceived: function () { setTimeout(function () { var g = q('#got'); if (!g) return; g.scrollIntoView({block: 'center'}); q('#gotv').focus({preventScroll: true}); }, 80); }};
   var baseF = window.findings; window.findings = function () { var r = baseF.apply(this, arguments); tidyFindings(); return r; };
   var base = window.render;
   window.render = function () { var r = base.apply(this, arguments); paint(); return r; };
