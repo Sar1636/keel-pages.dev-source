@@ -24,6 +24,7 @@
     '.kcmp b{display:block;font-size:13px}.kcmp span{font-size:12px;color:var(--muted)}' +
     '#kc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}#kc-grid .kchart{margin:0}#kc-grid .wide{grid-column:1/-1}@media(max-width:820px){#kc-grid{grid-template-columns:1fr}}' +
     '.kgauge{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-around}.kgauge figure{margin:0;text-align:center;flex:1 1 150px}.kgauge figcaption{font-size:13px;color:var(--muted)}' +
+    ':root{--kother:#7b879c}:root[data-theme=dark]{--kother:#8793ab}ol.kw{list-style:none;margin:14px 0 0;padding:0}ol.kw li{margin:0;padding:14px 0;border-top:1px solid var(--line)}.kwh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:16px}.kwh strong{margin-left:auto;font-size:20px;font-variant-numeric:tabular-nums}.kwh small{font-size:14px;font-weight:400;color:var(--muted)}.kwb{height:16px;margin:8px 0 6px}.kwb i{display:block;height:16px;border-radius:0 4px 4px 0;min-width:4px}.kwf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;font-size:15px;line-height:1.5;color:var(--muted)}.kwf>span{flex:1 1 240px}.kwf em{font-style:normal;font-weight:600;color:var(--ink);margin-right:10px;white-space:nowrap}.kwf em i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}.kwn{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:14px;line-height:1.5;color:var(--muted)}@media(max-width:700px){.kwf .dbtn{width:100%;min-height:44px}}' +
     '.ktake{font-weight:600;color:var(--ink);margin:0 0 8px;font-size:14px}' +
     '#kctip{position:fixed;z-index:200;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:7px;font-size:12px;max-width:280px;line-height:1.35;display:none}' +
     '.kchart .hit{cursor:pointer}.kchart .hit:focus{outline:2px solid var(--focus);outline-offset:1px}';
@@ -91,30 +92,36 @@
     var tEl = document.getElementById('kc-trend'); if (tEl) tEl.classList.add('wide');
   }
 
-  /* 4. Findings: every finding as a dot, records against dollars */
-  function scatter() {
-    var f = snap().f; if (!f.length) return put('kc-scatter', 'h-findings', 'afterend');
-    var W = 760, H = 330, P = {l: 62, r: 20, t: 14, b: 44};
-    var xs = f.map(function (r) { return Math.max(r[1], 1); }), lo = Math.floor(Math.log10(Math.min.apply(null, xs))), hi = Math.max(lo + 1, Math.ceil(Math.log10(Math.max.apply(null, xs))));
-    var my = Math.max.apply(null, f.map(function (r) { return r[5] || 0; }).concat([1])) * 1.12;
-    var X = function (v) { return P.l + (Math.log10(Math.max(v, 1)) - lo) / (hi - lo) * (W - P.l - P.r); }, Y = function (v) { return P.t + (H - P.t - P.b) * (1 - v / my); };
-    var s = svgOpen(W, H, 'Each finding as a dot: records affected (across) and dollars at stake (up). ' + f.length + ' findings.');
-    niceTicks(my, 4).forEach(function (v) { s += '<line class="grid" x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text x="' + (P.l - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + km(v) + '</text>'; });
-    for (var p = lo; p <= hi; p++) { s += '<line class="grid" x1="' + X(Math.pow(10, p)) + '" x2="' + X(Math.pow(10, p)) + '" y1="' + P.t + '" y2="' + (H - P.b) + '"/><text x="' + X(Math.pow(10, p)) + '" y="' + (H - P.b + 16) + '" text-anchor="' + (p === lo ? 'start' : 'middle') + '">' + NUM.format(Math.pow(10, p)) + '</text>'; }
-    s += '<text x="' + (P.l + (W - P.l - P.r) / 2) + '" y="' + (H - 6) + '" text-anchor="middle">Records affected (log scale)</text>' +
-      '<text x="14" y="' + (P.t + (H - P.t - P.b) / 2) + '" text-anchor="middle" transform="rotate(-90 14 ' + (P.t + (H - P.t - P.b) / 2) + ')">Dollars at stake</text>';
-    var order = f.map(function (r, i) { return i; }).sort(function (a, b) { return (f[b][5] || 0) - (f[a][5] || 0); }), lab = {};
-    order.slice(0, 4).forEach(function (i) { if ((f[i][5] || 0) > 0) lab[i] = 1; });
-    f.forEach(function (r, i) {
-      var cx = X(r[1]), cy = Y(r[5] || 0), prob = typeof PROB !== 'undefined' && PROB.has(r[0]);
-      s += '<circle cx="' + cx + '" cy="' + cy + '" r="7" fill="' + (prob ? 'var(--card)' : 'var(--acc)') + '" stroke="var(--acc)" stroke-width="' + (prob ? 2.5 : 2) + '" fill-opacity="' + (prob ? 1 : .85) + '" tabindex="0" data-tip="' + e2(r[2] + ' · ' + NUM.format(r[1]) + ' records · ' + (r[5] ? money(r[5]) + ' at stake' : 'no dollar value')) + '"/>';
-      if (lab[i]) s += '<text class="ink" x="' + (cx + 11 > W - 150 ? cx - 11 : cx + 11) + '" y="' + (cy + 4) + '" text-anchor="' + (cx + 11 > W - 150 ? 'end' : 'start') + '">' + e2(short(human2(r[0]), 26)) + '</text>';
-    });
-    s += '</svg>';
-    put('kc-scatter', 'h-findings', 'afterend', 'What is worth fixing first', 'Dots high and to the right are big in both money and number of records. Hover or focus a dot to read the finding.', s,
-      tbl(['Finding', 'Records', 'Dollars at stake'], f.map(function (r) { return [r[2], NUM.format(r[1]), r[5] ? money(r[5]) : '–']; })),
-      '<div class="keyrow"><span><i style="background:var(--acc)"></i>Rule check</span><span><i style="background:var(--card);border:2px solid var(--acc)"></i>Model prediction</span></div>');
+  /* 4. Findings: what is worth fixing first, as ranked bars. Uses the money ledger, so a repayment is never shown as money to gain. */
+  function worth() {
+    var x = snap(), l = x.l, anchor = 'h-findings'; if (!l || !x.f.length) return put('kc-scatter', anchor, 'afterend');
+    var done = {resolved: 1, not_an_issue: 1}, by = {}, led = {}; x.f.forEach(function (r) { by[r[0]] = r; }); (l.rows || []).forEach(function (r) { led[r.key] = r; });
+    var IN = ['Money to bring in', 'var(--acc)'], OWE = ['You may need to repay', 'var(--warn)'], BAS = ['Ask your BAS agent', 'var(--kother)'];
+    var n1 = function (n, a) { return NUM.format(n) + ' ' + a + (n === 1 ? '' : 's'); }, rows = [], dl = l.deadline || {};
+    var add = function (ets, name, unit, n, v, kind, more) {
+      var et = ets.filter(function (e) { return by[e] && !(typeof stOf === 'function' && done[stOf(e).s]); })[0];
+      if (et && n && Math.round(v) > 0) rows.push({et: et, name: name, n: n, v: v, kind: kind, urgent: by[et][8] === 'critical', text: n1(n, unit) + (n > 1 ? ', about ' + money(v / n) + ' each' : '') + (more || '')});
+    };
+    var u = led.unbilled || {}, lo = led.underbilled || {}, re = led.repayment || {}, g = by.gst_claimed_supplier_not_registered;
+    add(['unbilled_shift'], 'Work you never billed', 'shift', u.records, u.high, IN, dl.count ? '. ' + (dl.count === 1 ? '1 runs' : NUM.format(dl.count) + ' run') + ' out within 14 days' : '');
+    add(['rate_mismatch'], 'Billed too low', 'line', lo.records, lo.high, IN);
+    add(['double_billed', 'rate_mismatch'], 'Billed twice, or at too high a rate', 'line', re.records, re.gross, OWE);
+    if (g) add([g[0]], 'GST claimed on a supplier who may not be registered', 'bill line', g[1], g[5], BAS);
+    rows.sort(function (a, b) { return b.v - a.v; });
+    var none = x.f.filter(function (r) { return !r[5]; }).length, lost = led.lost && led.lost.gross, top = rows[0], mx = top ? top.v : 1;
+    var note = (lost ? 'Another ' + money(lost) + ' is probably too late to claim, so it is not ranked here. ' : '') + (none ? (none === 1 ? '1 other problem has' : NUM.format(none) + ' other problems have') + ' no money attached. ' + (none === 1 ? 'It is' : 'They are') + ' in the list above.' : '');
+    var h = top ? '<p class="ktake">Start with ' + e2(/^[A-Z][a-z]/.test(top.name) ? top.name.charAt(0).toLowerCase() + top.name.slice(1) : top.name) + '. It is the biggest amount' + (top.urgent && dl.count ? ', and some of it runs out soon' : '') + '.</p>' : '<p class="ktake">No money is waiting on this week\u2019s problems.</p>';
+    h += '<ol class="kw">' + rows.map(function (r) {
+      return '<li><div class="kwh"><b>' + e2(r.name) + '</b>' + (r.urgent ? '<span class="dp critical">\u25B2 Urgent</span>' : '') + '<strong><small>up to </small>' + money(r.v) + '</strong></div>' +
+        '<div class="kwb" aria-hidden="true"><i style="width:' + Math.max(r.v / mx * 100, .6).toFixed(1) + '%;background:' + r.kind[1] + '"></i></div>' +
+        '<div class="kwf"><span><em><i aria-hidden="true" style="background:' + r.kind[1] + '"></i>' + r.kind[0] + '</em>' + e2(r.text) + '</span><button type="button" class="dbtn" data-fix="' + e2(r.et) + '" aria-label="Show me how: ' + e2(r.name) + '">Show me how</button></div></li>';
+    }).join('') + '</ol>' + (note ? '<p class="kwn">' + note + '</p>' : '');
+    var el = document.getElementById('kc-scatter'); if (el && !el.hidden && el.dataset.sig === h) return;      // nothing changed: leave an open table alone
+    put('kc-scatter', anchor, 'afterend', 'What is worth fixing first', 'The biggest amounts come first. The colours are different kinds of money, so Keel never adds them together.', h,
+      top ? tbl(['Problem', 'Kind of money', 'Records', 'Up to', 'Each, about'], rows.map(function (r) { return [r.name, r.kind[0], NUM.format(r.n), money(r.v), money(r.v / r.n)]; })) : '');
+    el = document.getElementById('kc-scatter'); if (el) el.dataset.sig = h;
   }
+  document.addEventListener('keel-painted', function () { try { worth(); } catch (err) { if (window.console) console.warn('chart worth', err); } });
 
   /* 5. Fix plan: records per step */
   function fixBars() {
@@ -224,7 +231,7 @@
   document.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('.kchart [data-w]')) { ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', {bubbles: true})); } });
 
   function all() {
-    [riskTrend, scatter, fixBars, heat, multiples, clock, accDots].forEach(function (fn) { try { fn(); } catch (err) { if (window.console) console.warn('chart', fn.name, err); } });
+    [riskTrend, worth, fixBars, heat, multiples, clock, accDots].forEach(function (fn) { try { fn(); } catch (err) { if (window.console) console.warn('chart', fn.name, err); } });
   }
   /* install after the page's own overlays (they wrap render on DOMContentLoaded), so these graphs are drawn last */
   function install() {

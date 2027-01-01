@@ -187,7 +187,7 @@
     var b = q('#smallbtn'); if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'smallbtn'; b.className = 'dbtn'; tb.closest('.card').after(b); b.onclick = function () { OPEN.small = !OPEN.small; tidyFindings(); }; }
     var cap = q('#fcap'), left = snap().f.length - n; if (cap && n) cap.textContent = plural(left, 'thing') + ' to look at for ' + S.b + ', week of ' + day(D.weeks[S.w]) + '. ' + plural(n, 'small tidy-up') + (OPEN.small ? ' shown at the end.' : ' tucked away below.');
     b.hidden = !n; b.setAttribute('aria-expanded', String(!!OPEN.small)); b.textContent = OPEN.small ? 'Hide the small tidy-ups' : 'Show ' + plural(n, 'small tidy-up') + ' with no money at stake';
-    var c = q('#kc-scatter'); if (c) { var d = q('#fchart'); if (!d) { d = document.createElement('details'); d.id = 'fchart'; d.className = 'dmore'; d.innerHTML = '<summary>See these on a chart</summary>'; fi.appendChild(d); } if (c.parentNode !== d) d.appendChild(c); }
+    var c = q('#kc-scatter'); if (c) { var d = q('#fchart'); if (!d) { d = document.createElement('details'); d.id = 'fchart'; d.className = 'dmore'; d.innerHTML = '<summary>See these on a chart</summary>'; fi.appendChild(d); } if (c.parentNode !== d) d.appendChild(c); d.hidden = c.hidden; }
   }
   /* compliance: the duty table stays open, each detail table folds */
   function foldCompliance() {
