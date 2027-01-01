@@ -25,6 +25,12 @@
     '#kc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}#kc-grid .kchart{margin:0}#kc-grid .wide{grid-column:1/-1}@media(max-width:820px){#kc-grid{grid-template-columns:1fr}}' +
     '.kgauge{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-around}.kgauge figure{margin:0;text-align:center;flex:1 1 150px}.kgauge figcaption{font-size:13px;color:var(--muted)}' +
     ':root{--kother:#7b879c}:root[data-theme=dark]{--kother:#8793ab}ol.kw{list-style:none;margin:14px 0 0;padding:0}ol.kw li{margin:0;padding:14px 0;border-top:1px solid var(--line)}.kwh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:16px}.kwh strong{margin-left:auto;font-size:20px;font-variant-numeric:tabular-nums}.kwh small{font-size:14px;font-weight:400;color:var(--muted)}.kwb{height:16px;margin:8px 0 6px}.kwb i{display:block;height:16px;border-radius:0 4px 4px 0;min-width:4px}.kwf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;font-size:15px;line-height:1.5;color:var(--muted)}.kwf>span{flex:1 1 240px}.kwf em{font-style:normal;font-weight:600;color:var(--ink);margin-right:10px;white-space:nowrap}.kwf em i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}.kwn{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:14px;line-height:1.5;color:var(--muted)}@media(max-width:700px){.kwf .dbtn{width:100%;min-height:44px}}' +
+    '#kc-acc .krh{margin:10px 0 4px;font-size:clamp(20px,2vw,26px);font-weight:700;line-height:1.25;color:var(--ink);text-wrap:balance}#kc-acc .krs{margin:0;max-width:78ch;font-size:15px;line-height:1.55;color:var(--muted)}' +
+    '.krg{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:22px 0 8px}.krg h4{margin:0;font-size:15px}.krg span{font-size:14px;color:var(--muted)}' +
+    '.krt{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));grid-auto-flow:row dense;gap:8px}.krt button{display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:80px;padding:11px 13px;border:1px solid transparent;border-radius:10px;font:inherit;text-align:left;color:var(--ink);cursor:pointer;--k:var(--ok);background:color-mix(in srgb,var(--k) 11%,var(--card))}' +
+    '.krt .mi{--k:var(--warn)}.krt .fe{--k:var(--muted)}.krt .mi{background:color-mix(in srgb,var(--k) 20%,var(--card))}.krt button:hover,.krt button[aria-expanded=true]{border-color:var(--k)}.krt button:focus-visible{outline:3px solid var(--ink);outline-offset:1px}' +
+    '.krt b{font-size:14.5px;font-weight:600;line-height:1.3}.krt button span{display:flex;align-items:center;gap:7px;font-size:14px}.krt i{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--k);color:var(--card);font-style:normal;font-size:12px;font-weight:700;line-height:1}' +
+    '.krd{grid-column:1/-1;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px;line-height:1.5}@media(max-width:480px){.krt{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
     '.ktake{font-weight:600;color:var(--ink);margin:0 0 8px;font-size:14px}' +
     '#kctip{position:fixed;z-index:200;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:7px;font-size:12px;max-width:280px;line-height:1.35;display:none}' +
     '.kchart .hit{cursor:pointer}.kchart .hit:focus{outline:2px solid var(--focus);outline-offset:1px}';
@@ -199,26 +205,45 @@
       tbl(['Band', 'Claims', 'Dollars'], ks.map(function (k) { return [k[1], c.clock.counts[k[0]] || 0, money(c.clock.amts[k[0]] || 0)]; })));
   }
 
-  /* 9. Model quality: precision and recall per check */
-  function accDots() {
-    var a = (D.accuracy || []).filter(function (r) { return r.precision != null && r.recall != null && r.labelled > 0; });
+  /* 9. Model quality: a report card, one tile per check, in counts of mistakes instead of percentages */
+  var AREAS = [
+    ['Billing and claims', ['unbilled_shift', 'double_billed', 'claim_at_risk_61_90_days', 'claim_over_90_days', 'rate_mismatch', 'support_item_number_malformed', 'missing_tracking_category', 'line_item_code_not_in_items', 'invoice_to_archived_contact']],
+    ['Tax and suppliers', ['inconsistent_tax_code_for_item', 'gst_claimed_supplier_not_registered', 'abn_invalid_checksum', 'abn_cancelled']],
+    ['Customer records', ['duplicate_contact', 'client_not_in_accounts', 'missing_email', 'phone_international_format', 'phone_missing_leading_zero', 'postcode_lost_leading_zero', 'state_nonstandard', 'suburb_postcode_mismatch', 'no_recent_export']]];
+  var MATCHED = ['unbilled_shift', 'duplicate_contact'];     // the two checks that use the trained matching model; the rest follow a fixed rule
+  var FEW = 20, openCheck = '';
+  function reportCard() {
+    var all = (D.accuracy || []).filter(function (r) { return r.labelled > 0 && r.true_pos != null && r.predicted != null; });
+    var group = all.filter(function (r) { return r.error_type === 'duplicate_cluster_member'; })[0];      // the duplicates check scored a second way, so not a check of its own
+    var a = all.filter(function (r) { return r !== group; }).map(function (r) { return {t: r.error_type, n: r.labelled, hit: r.true_pos, said: r.predicted, miss: r.labelled - r.true_pos, wrong: r.predicted - r.true_pos}; });
     if (!a.length) return put('kc-acc', 'takeaways', 'afterend');
-    a.sort(function (x, y) { return Math.min(x.precision, x.recall) - Math.min(y.precision, y.recall); });
-    var lo = Math.max(0, Math.floor(Math.min.apply(null, a.map(function (r) { return Math.min(r.precision, r.recall); })) * 20) / 20), W = 760, rowH = 24, P = {l: 210, r: 30, t: 24, b: 28}, H = P.t + rowH * a.length + P.b;
-    var X = function (v) { return P.l + (v - lo) / (1 - lo || 1) * (W - P.l - P.r); };
-    var s = svgOpen(W, H, 'Precision and recall for each of ' + a.length + ' checks, axis from ' + Math.round(lo * 100) + '% to 100%');
-    for (var t = lo; t <= 1.0001; t += (1 - lo) / 4) { s += '<line class="grid" x1="' + X(t) + '" x2="' + X(t) + '" y1="' + P.t + '" y2="' + (H - P.b) + '"/><text x="' + X(t) + '" y="' + (H - 8) + '" text-anchor="middle">' + Math.round(t * 100) + '%</text>'; }
-    s += '<circle cx="' + (P.l) + '" cy="10" r="5" fill="var(--acc)"/><text x="' + (P.l + 10) + '" y="14">Precision</text><circle cx="' + (P.l + 96) + '" cy="10" r="4.5" fill="var(--card)" stroke="var(--acc)" stroke-width="2.5"/><text x="' + (P.l + 106) + '" y="14">Recall</text>';
-    a.forEach(function (r, i) {
-      var y = P.t + i * rowH + rowH / 2;
-      s += '<text class="ink" x="' + (P.l - 10) + '" y="' + (y + 4) + '" text-anchor="end">' + e2(short(human2(r.error_type), 30)) + '</text><line x1="' + X(Math.min(r.precision, r.recall)) + '" x2="' + X(Math.max(r.precision, r.recall)) + '" y1="' + y + '" y2="' + y + '" stroke="var(--line)" stroke-width="3"/>' +
-        '<circle cx="' + X(r.precision) + '" cy="' + y + '" r="5" fill="var(--acc)" tabindex="0" data-tip="' + e2(human2(r.error_type) + ': precision ' + (r.precision * 100).toFixed(1) + '% on ' + r.labelled + ' labelled records') + '"/>' +
-        '<circle cx="' + X(r.recall) + '" cy="' + y + '" r="4.5" fill="var(--card)" stroke="var(--acc)" stroke-width="2.5" tabindex="0" data-tip="' + e2(human2(r.error_type) + ': recall ' + (r.recall * 100).toFixed(1) + '% on ' + r.labelled + ' labelled records') + '"/>';
+    var sum = function (L, k) { return L.reduce(function (x, r) { return x + r[k]; }, 0); }, num = function (v) { return Number(v).toLocaleString('en-AU'); }, s1 = function (n, w) { return num(n) + ' ' + w + (n === 1 ? '' : 's'); };
+    var per100 = function (L) { var h = sum(L, 'hit'), q = sum(L, 'said'); return h === q ? 100 : Math.min(99, Math.round(h / q * 100)); };      // never 100 when there was a mistake
+    var hard = a.filter(function (r) { return MATCHED.indexOf(r.t) >= 0; }), known = [].concat.apply([], AREAS.map(function (g) { return g[1]; }));
+    var h = '<p class="krh">On our test data, about ' + per100(a) + ' of every 100 alerts are right.</p>' +
+      '<p class="krs">Keel missed ' + num(sum(a, 'miss')) + ' of ' + num(sum(a, 'n')) + ' problems and raised ' + s1(sum(a, 'wrong'), 'false alarm') + '.' +
+      (hard.length ? ' Most checks follow a fixed rule, so a perfect score is expected. The harder ones match names and shifts, and there about ' + per100(hard) + ' of every 100 alerts are right.' : '') + '</p>';
+    AREAS.forEach(function (g, gi) {
+      var L = a.filter(function (r) { return g[1].indexOf(r.t) >= 0 || (gi === AREAS.length - 1 && known.indexOf(r.t) < 0); }); if (!L.length) return;
+      L.sort(function (x, y) { return (y.miss + y.wrong) - (x.miss + x.wrong) || y.n - x.n; });
+      var bad = sum(L, 'miss') + sum(L, 'wrong');
+      h += '<div class="krg"><h4>' + e2(g[0]) + '</h4><span>' + (bad ? s1(bad, 'mistake') : 'No mistakes') + '</span></div><div class="krt">' + L.map(function (r) {
+        var e = r.miss + r.wrong, k = e ? 'mi' : r.n < FEW ? 'fe' : 'ok', on = openCheck === r.t;
+        var d = 'Found ' + num(r.hit) + ' of ' + num(r.n) + '. ' + (r.miss ? 'Missed ' + num(r.miss) + '. ' : '') + (r.wrong ? 'Raised ' + s1(r.wrong, 'false alarm') + '. ' : 'No false alarms. ') +
+          (r.t === 'duplicate_contact' && group && e && group.true_pos === group.labelled && group.predicted === group.labelled ? 'Every customer with a double was spotted. The mistakes are about which copy is the extra one. ' : '') +
+          (r.n < FEW ? 'Tested on only ' + num(r.n) + ', which is too few to be sure. ' : '') + 'Precision ' + (r.hit / (r.said || 1) * 100).toFixed(1) + '%, recall ' + (r.hit / r.n * 100).toFixed(1) + '%.';
+        return '<button type="button" class="' + k + '" data-check="' + e2(r.t) + '" aria-expanded="' + on + '"><b>' + e2(human2(r.t)) + '</b><span><i aria-hidden="true">' + (e ? '!' : k === 'fe' ? '?' : '✓') + '</i>' +
+          (e ? s1(e, 'mistake') : k === 'fe' ? 'Only ' + num(r.n) + ' tests' : 'No mistakes') + '</span></button><p class="krd"' + (on ? '' : ' hidden') + '>' + d + '</p>';
+      }).join('') + '</div>';
     });
-    s += '</svg>';
-    put('kc-acc', 'takeaways', 'afterend', 'How accurate is each check?', 'Checks are sorted with the weakest first. The axis starts at ' + Math.round(lo * 100) + '%, not zero, so small gaps are visible.', s,
-      tbl(['Check', 'Labelled', 'Precision', 'Recall'], a.map(function (r) { return [human2(r.error_type), r.labelled, (r.precision * 100).toFixed(1) + '%', (r.recall * 100).toFixed(1) + '%']; })));
+    put('kc-acc', 'takeaways', 'afterend', 'How accurate is each check?', 'Tested on made-up businesses the model never saw. Expect lower accuracy on real records. Click a check for its numbers.', h,
+      tbl(['Check', 'Problems', 'Found', 'Missed', 'False alarms', 'Precision', 'Recall'], all.map(function (r) { return [human2(r.error_type), r.labelled, r.true_pos, r.labelled - r.true_pos, r.predicted - r.true_pos, (r.precision * 100).toFixed(1) + '%', (r.recall * 100).toFixed(1) + '%']; })));
   }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('#kc-acc [data-check]'); if (!b) return;
+    openCheck = openCheck === b.getAttribute('data-check') ? '' : b.getAttribute('data-check');
+    document.querySelectorAll('#kc-acc [data-check]').forEach(function (x) { var on = x.getAttribute('data-check') === openCheck; x.setAttribute('aria-expanded', on); x.nextElementSibling.hidden = !on; });
+  });
 
   /* clicks on chart marks open that business or week */
   document.addEventListener('click', function (ev) {
@@ -231,7 +256,7 @@
   document.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('.kchart [data-w]')) { ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', {bubbles: true})); } });
 
   function all() {
-    [riskTrend, worth, fixBars, heat, multiples, clock, accDots].forEach(function (fn) { try { fn(); } catch (err) { if (window.console) console.warn('chart', fn.name, err); } });
+    [riskTrend, worth, fixBars, heat, multiples, clock, reportCard].forEach(function (fn) { try { fn(); } catch (err) { if (window.console) console.warn('chart', fn.name, err); } });
   }
   /* install after the page's own overlays (they wrap render on DOMContentLoaded), so these graphs are drawn last */
   function install() {
